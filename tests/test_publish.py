@@ -331,5 +331,55 @@ class ExtrasTest(unittest.TestCase):
         self.assertEqual([], self.add(200)[0])
 
 
+class PlaylistTest(unittest.TestCase):
+    def test_kinds_of_rhyme(self):
+        playlists = CONFIG["english"]["playlists"]
+        for kind, ids in (("classic", ("twinkle", "happy-birthday-song", "fest-holi-colors", "farmer-in-the-dell-y3")),
+                          ("learning", ("phonics-a", "count-1-to-5", "color-red-song-y2", "farm-pig-oink",
+                                        "nat-day-and-night", "jungle-koala-sleep")),
+                          ("lullabies", ("lull-goodnight-moon", "habit-brush-teeth-y5", "man-thank-you",
+                                         "brahms-lullaby"))):
+            for rhyme_id in ids:
+                with self.subTest(rhyme_id):
+                    self.assertEqual(playlists[kind], upload.pick_playlist(CONFIG["english"],
+                                                                           catalog.find(rhyme_id)))
+        self.assertEqual(playlists["shorts"],
+                         upload.pick_playlist(CONFIG["english"], catalog.find("twinkle"), is_short=True))
+
+    def test_eight_distinct_playlists(self):
+        ids = [i for cfg in CONFIG.values() for i in cfg["playlists"].values()]
+        self.assertEqual(8, len(set(ids)))
+
+    def test_dry_run_names_the_playlist(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            upload.main(["hindi", "--rhyme", "phonics-a", "--dry-run"])
+        self.assertIn(f"playlist: {CONFIG['hindi']['playlists']['learning']}", out.getvalue())
+
+    def add(self, status):
+        calls = []
+
+        def post(url, **kwargs):
+            calls.append((url, kwargs))
+            return Response(200, {"access_token": "t"}) if url == upload.TOKEN_URL else Response(status, "no")
+
+        out = io.StringIO()
+        missing = Path("missing")
+        with contextlib.redirect_stdout(out):
+            upload.add_extras("abc", "en", missing, missing, ENV, session=mock.Mock(post=post), playlist_id="PL1")
+        return calls[-1], out.getvalue()
+
+    def test_adds_the_video(self):
+        (url, kwargs), _ = self.add(200)
+        self.assertEqual(upload.PLAYLIST_ITEMS_URL, url)
+        self.assertEqual({"part": "snippet"}, kwargs["params"])
+        self.assertEqual({"playlistId": "PL1", "resourceId": {"kind": "youtube#video", "videoId": "abc"}},
+                         kwargs["json"]["snippet"])
+
+    def test_refusal_is_only_a_warning(self):
+        _, out = self.add(403)
+        self.assertIn("::warning::not added to playlist PL1", out)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -9,6 +9,7 @@ The refresh token decides which channel receives the video.
 import argparse
 import json
 import os
+import re
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -22,6 +23,7 @@ TOKEN_URL = "https://oauth2.googleapis.com/token"
 UPLOAD_URL = "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status"
 THUMBNAIL_URL = "https://www.googleapis.com/upload/youtube/v3/thumbnails/set?uploadType=media"
 CAPTIONS_URL = "https://www.googleapis.com/upload/youtube/v3/captions?uploadType=multipart&part=snippet"
+PLAYLIST_ITEMS_URL = "https://www.googleapis.com/youtube/v3/playlistItems"
 CREATOR_BROKER_URL = "https://creator-api.winplaybox.in/v1/pipeline/youtube-token"
 CREATOR_AUDIENCE = "creator-api"
 ENV = ("YT_CLIENT_ID", "YT_CLIENT_SECRET", "YT_REFRESH_TOKEN")
@@ -30,6 +32,11 @@ ATTEMPTS = 5
 # Peak viral kids posting slots (UTC): Hindi 11:30 UTC = 17:00 IST (India post-school peak);
 # English 12:30 UTC = 18:00 IST / 07:30 ET / 12:30 GMT (US breakfast + UK lunch + India evening!).
 PEAK_SLOTS_UTC = {"hindi": (11, 30), "english": (12, 30)}
+# matched against the start of a rhyme id
+LULLABIES = re.compile(r"lull-|habit-|man-|rock-a-bye|brahms-lullaby|hush-little|are-you-sleeping")
+LEARNING = re.compile(r"abc-|phonics-|count-|counting-|adding-|taking-|zero-|rocket-countdown|color-|rainbow-colors|"
+                      r"shapes?-|opp-|(big|tall|long)-and-|head-shoulders|farm-(?!er)|jungle-|ocean-|bird-|bug-|dino-|"
+                      r"food-|veh-|nat-")
 
 
 def publish_time(language, buffer_days):
@@ -154,8 +161,27 @@ def upload(video, body, env, session=requests, sleep=time.sleep, channel_id=None
     raise RuntimeError(f"upload did not finish after {ATTEMPTS} attempts")
 
 
-def add_extras(video_id, language, thumbnail, captions, env, session=requests, channel_id=None):
-    """Set the thumbnail and captions that exist. A failure is a warning: the video is already up."""
+def pick_playlist(channel_cfg, rhyme, is_short=False):
+    """The language's playlist ID for a video, by the kind of rhyme its id names."""
+    if is_short:
+        kind = "shorts"
+    elif LULLABIES.match(rhyme["id"]):
+        kind = "lullabies"
+    elif LEARNING.match(rhyme["id"]):
+        kind = "learning"
+    else:
+        kind = "classic"
+    return channel_cfg["playlists"][kind]
+
+
+def add_to_playlist(token, playlist_id, video_id, session=requests):
+    body = {"snippet": {"playlistId": playlist_id, "resourceId": {"kind": "youtube#video", "videoId": video_id}}}
+    check(session.post(PLAYLIST_ITEMS_URL, params={"part": "snippet"}, json=body, timeout=60,
+                       headers={"Authorization": f"Bearer {token}"}), "adding to the playlist")
+
+
+def add_extras(video_id, language, thumbnail, captions, env, session=requests, channel_id=None, playlist_id=None):
+    """Set the thumbnail, captions and playlist that exist. A failure is a warning: the video is already up."""
     def attempt(what, url, content_type, data, **params):
         try:
             auth = {"Authorization": f"Bearer {access_token(env, session, channel_id=channel_id)}"}
@@ -173,6 +199,12 @@ def add_extras(video_id, language, thumbnail, captions, env, session=requests, c
                 "--part\r\nContent-Type: application/octet-stream\r\n\r\n").encode()
         attempt("captions", CAPTIONS_URL, "multipart/related; boundary=part",
                 body + captions.read_bytes() + b"\r\n--part--")
+    if playlist_id:
+        try:
+            add_to_playlist(access_token(env, session, channel_id=channel_id), playlist_id, video_id, session)
+            print(f"added to playlist {playlist_id}")
+        except (RuntimeError, requests.RequestException) as error:
+            print(f"::warning::not added to playlist {playlist_id}: {error}")
 
 
 def problems(video, channel, scheduled=False):
@@ -208,6 +240,7 @@ def main(argv=None):
     channel = config["languages"][args.language]["youtube"]
     body = metadata(rhyme, args.language, channel, publish_at=publish_at)
     video = args.video or video_path(rhyme["id"], args.language)
+    playlist = pick_playlist(config["languages"][args.language], rhyme)
 
     if args.video or not args.dry_run:
         if not video.is_file():
@@ -215,6 +248,7 @@ def main(argv=None):
     if args.dry_run:
         print(f"DRY RUN -> {channel['handle']} ({channel['channel_id']})")
         print(f"video: {video} ({'found' if video.is_file() else 'not rendered'})")
+        print(f"playlist: {playlist}")
         print(json.dumps(body, ensure_ascii=False, indent=2))
         return
     use_broker = bool(os.environ.get("ACTIONS_ID_TOKEN_REQUEST_URL") and not os.environ.get("YT_REFRESH_TOKEN"))
@@ -226,7 +260,7 @@ def main(argv=None):
     result = upload(video, body, os.environ, channel_id=channel["channel_id"])
     print(f"uploaded https://youtu.be/{result['id']} to {channel['handle']}")
     add_extras(result["id"], channel["language"], video.with_suffix(".jpg"), video.with_suffix(".srt"),
-               os.environ, channel_id=channel["channel_id"])
+               os.environ, channel_id=channel["channel_id"], playlist_id=playlist)
     found = problems(result, channel, scheduled=bool(publish_at))
     if found:
         raise SystemExit("\n".join(found))

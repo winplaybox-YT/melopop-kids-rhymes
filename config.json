@@ -9,6 +9,7 @@
       "lang": "en-us",
       "intro": "Welcome to {brand}!",
       "outro": "Bye bye, from {brand}!",
+      "playlists": {"classic": "PLHNIPKTqGZag", "learning": "PLVbVn3zVkzcA", "lullabies": "PLBk3UqroNkK8", "shorts": "PLdOworSrtXxA"},
       "youtube": {"handle": "@MeloPopKidsRhymes", "channel_id": "UChNJQSmng8VM6HxH-cWgYrQ", "language": "en", "category_id": "10"}
     },
     "hindi": {
@@ -19,6 +20,7 @@
       "lang": "hi",
       "intro": "{brand} में आपका स्वागत है!",
       "outro": "फिर मिलेंगे, {brand} पर!",
+      "playlists": {"classic": "PLPwB3L8nm0P0", "learning": "PLRTsU9LeLx_Q", "lullabies": "PLOvQV0TUBJ84", "shorts": "PLVR_6QGHCQQQ"},
       "youtube": {"handle": "@MeloPopHindiRhymes", "channel_id": "UC27Q_0KG-X-sMen6TwcTaNg", "language": "hi", "category_id": "10"}
     }
   }

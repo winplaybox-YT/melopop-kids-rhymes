@@ -56,7 +56,7 @@ To get them:
    `https://developers.google.com/oauthplayground`.
 4. In the [OAuth Playground](https://developers.google.com/oauthplayground), open the settings, tick
    *Use your own OAuth credentials*, authorise the scopes `https://www.googleapis.com/auth/youtube.upload` and
-   `https://www.googleapis.com/auth/youtube.force-ssl` (captions)
+   `https://www.googleapis.com/auth/youtube.force-ssl` (captions and playlists)
    and pick the **channel** (not just the Google account) in the chooser. Exchange the code and copy the
    refresh token. Repeat for the other channel.
 
@@ -97,6 +97,8 @@ python upload_meta.py english --rhyme twinkle --dry-run
 - `thumbnail.py`: 1280x720 JPEG next to the video. YouTube accepts custom thumbnails only from
   phone-verified channels; without that `upload.py` warns and carries on.
 - `render3d.py` writes `.srt` captions next to the video, and `upload.py` adds them if the token allows.
+- `upload.py` adds each video to its language's playlist (`playlists` in `config.json`), chosen from the
+  rhyme id. Nothing uploads Shorts to YouTube yet, so the Shorts playlists stay empty.
 - The accounts post one first comment on their own reel: on Instagram, and on Facebook only when the reel
   is not scheduled. YouTube turns comments off on Made for Kids videos.
 - Nothing likes, comments or views automatically beyond that: fake engagement gets channels removed.
