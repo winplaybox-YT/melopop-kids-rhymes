@@ -66,11 +66,34 @@ audit for your project; `upload.py` fails the run if a video comes back private.
 Then run each workflow once by hand (*Actions → Run workflow*). `dry_run` is on by default: it renders and
 attaches the MP4 to the run without uploading. Untick it to upload. Running it again uploads a second copy.
 
+## Facebook and Instagram reels
+
+After the YouTube upload, each daily run cuts a 1080x1920 highlight (the first 30 s) with `reel.py`,
+attaches it to the run and posts it with `upload_meta.py`. Both languages go to the same Page and
+Instagram account.
+
+- **Facebook** schedules the reel for the same time as the YouTube video.
+- **Instagram**'s API cannot schedule, so the reel is posted during the run, 2 days before the YouTube video.
+
+Add the secret `META_PAGE_ACCESS_TOKEN`: a long-lived **Page** access token of the Page linked to the
+Instagram professional account, with `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`,
+`instagram_basic` and `instagram_content_publish`. Without it the run succeeds and posts nothing.
+
+The account ids default to Page `61598471690828` and Instagram `17841412248635894`. If
+`GET /me?fields=id,instagram_business_account` with the token shows other ids, set the Actions
+variables `META_FB_PAGE_ID` and `META_IG_USER_ID`.
+
+```
+python reel.py english --rhyme twinkle         # needs the rendered video
+python upload_meta.py english --rhyme twinkle --dry-run
+```
+
 ## Files
 
 - `rhymes.json`: lyrics, melody (MIDI note and beats), chords, tempo, shots, titles, descriptions, tags.
 - `config.json`: brands, voices, vocal style and channel IDs.
 - `audio.py`, `render3d.py`, `web3d/`: audio and video.
 - `catalog.py`, `upload.py`: daily rotation and YouTube upload.
+- `reel.py`, `upload_meta.py`: vertical highlight reel, Facebook and Instagram.
 
 Font: Baloo 2 (SIL OFL, `assets/fonts/OFL.txt`). three.js: MIT (`web3d/vendor/`).

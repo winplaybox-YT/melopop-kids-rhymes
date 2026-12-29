@@ -10,6 +10,7 @@ import argparse
 import json
 import os
 import time
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import requests
@@ -26,6 +27,15 @@ ATTEMPTS = 5
 # Peak viral kids posting slots (UTC): Hindi 11:30 UTC = 17:00 IST (India post-school peak);
 # English 12:30 UTC = 18:00 IST / 07:30 ET / 12:30 GMT (US breakfast + UK lunch + India evening!).
 PEAK_SLOTS_UTC = {"hindi": (11, 30), "english": (12, 30)}
+
+
+def publish_time(language, buffer_days):
+    """When a video made today goes out (ISO UTC), or None for at once."""
+    if buffer_days <= 0:
+        return None
+    hour, minute = PEAK_SLOTS_UTC[language]
+    day = datetime.now(timezone.utc) + timedelta(days=buffer_days)
+    return day.replace(hour=hour, minute=minute, second=0, microsecond=0).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def metadata(rhyme, language, channel, publish_at=None):
@@ -166,13 +176,7 @@ def main(argv=None):
     parser.add_argument("--dry-run", action="store_true", help="print the metadata, send nothing")
     args = parser.parse_args(argv)
 
-    from datetime import datetime, timedelta, timezone
-    publish_at = args.publish_at
-    if not publish_at and args.buffer_days > 0:
-        slot_hour, slot_min = PEAK_SLOTS_UTC.get(args.language, (12, 30))
-        target_dt = datetime.now(timezone.utc) + timedelta(days=args.buffer_days)
-        target_dt = target_dt.replace(hour=slot_hour, minute=slot_min, second=0, microsecond=0)
-        publish_at = target_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+    publish_at = args.publish_at or publish_time(args.language, args.buffer_days)
 
     rhyme = find(args.rhyme or daily_id(
         (datetime.now(timezone.utc) + timedelta(days=args.buffer_days)).date() if args.buffer_days > 0 else None
