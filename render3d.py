@@ -124,8 +124,8 @@ def main():
     parser.add_argument("--width", type=int, default=1280)
     parser.add_argument("--height", type=int, default=720)
     parser.add_argument("--gpu", action="store_true", help="use hardware GPU (D3D11) instead of SwiftShader")
-    parser.add_argument("--engine", choices=("storybook", "threejs"), default="storybook",
-                        help="storybook = pixel-perfect illustrated 2.5D engine (default); threejs = procedural 3D")
+    parser.add_argument("--engine", choices=("threejs", "storybook"), default="threejs",
+                        help="threejs = real-time animated 3D characters (default); storybook = 2.5D illustrated")
     args = parser.parse_args()
     if args.uhd4k or args.uhd8k:
         args.width, args.height = 3840, 2160

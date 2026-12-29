@@ -15,16 +15,15 @@ function eye(r, lidMat, iris = '#2d76d8') {
   const g = group();
   const irisMap = iris === '#663fc2'
     ? getIris('#3b1f8c', '#7448db', '#c09bff')
-    : iris === '#7c4324'
-      ? getIris('#44200c', '#8f522a', '#d89b65')
-      : getIris('#123a7e', '#2d82ee', '#7cd6ff');
+    : getIris('#2b1508', '#5c3118', '#9c5f35'); // Warm chocolate-brown eyes matching official MeloPop reference!
   // Smooth glossy sclera
   g.add(ball(r, mat('#fffdf8', { roughness: 0.12, metalness: 0.02, emissive: '#3a3240', emissiveIntensity: 0.06, rim: 0.08 }), 0, 0, 0, 1, 1.08, 0.56));
   const look = group();
   // Textured radial iris + deep dark pupil + crisp wet glass dome
+  const irisEmissive = iris === '#663fc2' ? '#663fc2' : '#4a2410';
   const disc = new THREE.Mesh(
     new THREE.CircleGeometry(r * 0.68, 36),
-    new THREE.MeshStandardMaterial({ map: irisMap, roughness: 0.08, metalness: 0.08, emissive: iris, emissiveIntensity: 0.16 })
+    new THREE.MeshStandardMaterial({ map: irisMap, roughness: 0.08, metalness: 0.08, emissive: irisEmissive, emissiveIntensity: 0.14 })
   );
   disc.position.set(0, 0, r * 0.58);
   disc.scale.set(1, 1.06, 1);
@@ -88,14 +87,14 @@ function onSphere(o, r, x, y, lift = 0) {
 }
 
 export function makeKid() {
-  const skin = mat('#ffcfb0', { roughness: 0.58, rim: 0.24, rimColor: '#ffe7d4', emissive: '#6e2e14', emissiveIntensity: 0.12 });
-  const skinInner = mat('#f5b393', { roughness: 0.65, rim: 0.1 });
-  const hair = mat('#5c301c', { roughness: 0.48, rim: 0.36, rimColor: '#ffb885' });
-  const shirt = mat('#ffd23f', { roughness: 0.62, rim: 0.25, rimColor: '#fff6b0' });
-  const denim = mat('#2f80e4', { map: makeDenimTexture(), roughness: 0.72, rim: 0.22, rimColor: '#90ccff' });
-  const shoe = mat('#ff4d6d', { roughness: 0.36, rim: 0.3 });
-  const white = mat('#fffaf4', { roughness: 0.45 });
-  const button = mat('#ffe36e', { metalness: 0.35, roughness: 0.3, emissive: '#785600', emissiveIntensity: 0.25 });
+  const skin = mat('#f5c09b', { roughness: 0.56, rim: 0.22, rimColor: '#ffe4cf', emissive: '#5e240e', emissiveIntensity: 0.1 });
+  const skinInner = mat('#e8a37e', { roughness: 0.65, rim: 0.1 });
+  const hair = mat('#362016', { roughness: 0.44, rim: 0.34, rimColor: '#8f5c42' }); // Rich dark espresso hair!
+  const shirt = mat('#ffd642', { roughness: 0.6, rim: 0.24, rimColor: '#fff6b8' });
+  const denim = mat('#3b73b8', { map: makeDenimTexture(), roughness: 0.72, rim: 0.22, rimColor: '#90ccff' });
+  const shoe = mat('#eb4b55', { roughness: 0.35, rim: 0.28 });
+  const white = mat('#fffaf4', { roughness: 0.42 });
+  const button = mat('#f0b643', { metalness: 0.2, roughness: 0.42, emissive: '#6e4700', emissiveIntensity: 0.18 });
 
   const root = group();
   root.add(contactShadow(1.25, 0.9, 0.3));
@@ -202,7 +201,7 @@ export function makeKid() {
     skull.add(ball(0.28, hair, s * 0.88, 0.28, 0.35, 0.68, 0.96, 0.8));
     skull.add(ball(0.26, hair, s * 0.92, 0.12, -0.02, 0.56, 0.88, 0.88));
   }
-  // Gentle side-parted fringe swooping smoothly across forehead (NO stacked swirls!)
+  // Gentle side-parted wavy bangs + iconic tiny top swoop curl (matching MeloPop reference!)
   const bangs = [
     [-0.56, 0.56, 0.72, 0.26, 1.35, 0.55, 0.65, 0.32],
     [-0.22, 0.66, 0.8, 0.28, 1.45, 0.58, 0.66, 0.18],
@@ -214,6 +213,9 @@ export function makeKid() {
     p.rotation.z = rz;
     skull.add(p);
   }
+  // Cute signature wavy crest curl on crown (sleek & tapered, NOT a bulky pile!)
+  const curl = tube([V(-0.04, 1.05, 0.24), V(-0.12, 1.28, 0.28), V(0.08, 1.4, 0.26), V(0.24, 1.31, 0.22)], 0.085, hair, 18);
+  skull.add(curl, ball(0.075, hair, 0.24, 1.31, 0.22, 1, 0.9, 1, 14));
   // Smooth fuller back dome so silhouette stays cute from every camera angle
   skull.add(ball(0.76, hair, 0, 0.42, -0.45, 1.18, 0.88, 0.88, 28));
 
@@ -312,59 +314,68 @@ export function makePip() {
 }
 
 export function makeBunny() {
-  const fur = mat('#fff6fb', { roughness: 0.82, rim: 0.38, rimColor: '#ffdff0' });
-  const pink = mat('#ffa4c6', { roughness: 0.72, rim: 0.2 });
-  const scarf = mat('#7a5eff', { roughness: 0.75, rim: 0.25 });
+  // Redesigned into Melo's iconic adorable FLUFFY BROWN-AND-WHITE PUPPY (matching official MeloPop reference!)
+  const fur = mat('#c78a52', { roughness: 0.84, rim: 0.34, rimColor: '#ffe8c8' });
+  const cream = mat('#fff6eb', { roughness: 0.86, rim: 0.28 });
+  const earFur = mat('#a66b38', { roughness: 0.86, rim: 0.28 });
+  const darkNose = mat('#2a1c1a', { roughness: 0.22, metalness: 0.15 });
   const root = group();
-  root.add(contactShadow(0.95, 0.75, 0.26));
+  root.add(contactShadow(0.98, 0.78, 0.26));
   const g = group();
   root.add(g);
-  g.add(ball(0.56, fur, 0, 0.62, 0, 1.0, 1.04, 0.92), ball(0.35, pink, 0, 0.58, 0.33, 0.9, 1.0, 0.58));
-  for (const s of [-1, 1]) {
-    g.add(ball(0.24, fur, s * 0.32, 0.12, 0.2, 1.0, 0.58, 1.48));
-    g.add(ball(0.17, fur, s * 0.52, 0.74, 0.16, 0.82, 1.32, 0.8));
-  }
-  // Fluffy tail
-  g.add(ball(0.22, fur, 0, 0.44, -0.56));
-  // Knitted scarf + cute hanging tail end
-  const neck = mesh(new THREE.TorusGeometry(0.35, 0.105, 14, 34), scarf, 0, 1.08, 0);
-  neck.rotation.x = PI / 2;
-  g.add(neck, capsule(0.085, 0.26, scarf, 0.22, 0.84, 0.34));
-  g.children[g.children.length - 1].rotation.set(0.25, 0, -0.25);
 
+  // Cute sitting fluffy puppy body + cream chest tuft
+  g.add(ball(0.56, fur, 0, 0.6, -0.05, 1.0, 1.02, 0.96), ball(0.38, cream, 0, 0.62, 0.32, 0.92, 1.05, 0.56));
+  // Cute white paws & tucked front arms
+  for (const s of [-1, 1]) {
+    g.add(ball(0.22, cream, s * 0.3, 0.12, 0.24, 1.0, 0.58, 1.35));
+    g.add(capsule(0.14, 0.26, fur, s * 0.46, 0.58, 0.22));
+    g.add(ball(0.16, cream, s * 0.46, 0.4, 0.3, 1.0, 0.72, 1.1));
+  }
+  // Happy wagging puppy tail!
+  const tail = group(capsule(0.11, 0.4, fur, 0, 0.22, 0), ball(0.11, cream, 0, 0.44, 0));
+  tail.position.set(0, 0.52, -0.56);
+  tail.rotation.x = -0.7;
+  g.add(tail);
+
+  // Head with iconic white blaze, cute muzzle, black shiny nose & floppy golden-brown ears!
   const head = group();
-  head.position.y = 1.6;
+  head.position.y = 1.52;
   g.add(head);
-  head.add(ball(0.62, fur, 0, 0, 0, 1.08, 0.96, 1.0));
+  head.add(ball(0.64, fur, 0, 0, 0, 1.1, 0.96, 1.0));
+  // White forehead blaze & cream cheeks/snout
+  head.add(ball(0.2, cream, 0, 0.26, 0.5, 0.92, 1.45, 0.45));
+  head.add(ball(0.34, cream, 0, -0.18, 0.46, 1.38, 0.82, 0.76));
+  // Floppy adorable golden-brown ears
   const ears = [-1, 1].map(s => {
-    const ear = group(
-      ball(0.2, fur, 0, 0.54, 0, 0.92, 2.9, 0.62),
-      ball(0.12, pink, 0, 0.54, 0.09, 0.82, 3.4, 0.42)
-    );
-    ear.position.set(s * 0.29, 0.4, -0.04);
+    const ear = group(ball(0.22, earFur, s * 0.1, -0.28, 0, 0.78, 1.85, 0.56));
+    ear.position.set(s * 0.54, 0.34, 0.02);
+    ear.rotation.z = s * 0.38;
     head.add(ear);
     return { s, ear };
   });
   const eyes = [-1, 1].map(s => {
-    const e = eye(0.15, fur, '#7c4324');
-    e.g.position.set(s * 0.24, 0.07, 0.54);
+    const e = eye(0.165, fur, '#5c3118');
+    e.g.position.set(s * 0.26, 0.09, 0.54);
     head.add(e.g);
     return e;
   });
-  const blushMat = new THREE.MeshBasicMaterial({ map: getBlushTex(), transparent: true, opacity: 0.72, depthWrite: false });
-  for (const s of [-1, 1]) head.add(mesh(new THREE.PlaneGeometry(0.25, 0.18), blushMat, s * 0.38, -0.1, 0.52, false));
-  head.add(ball(0.08, pink, 0, -0.12, 0.63, 1.28, 0.88, 0.78));
-  const m = mouth(0.12);
-  m.g.position.set(0, -0.25, 0.59);
+  const blushMat = new THREE.MeshBasicMaterial({ map: getBlushTex(), transparent: true, opacity: 0.65, depthWrite: false });
+  for (const s of [-1, 1]) head.add(mesh(new THREE.PlaneGeometry(0.26, 0.18), blushMat, s * 0.42, -0.09, 0.54, false));
+  // Glossy black puppy nose!
+  head.add(ball(0.115, darkNose, 0, -0.07, 0.74, 1.25, 0.85, 0.85));
+  const m = mouth(0.17);
+  m.g.position.set(0, -0.26, 0.68);
   head.add(m.g);
   return {
     root,
     apply(p) {
       g.position.y = p.bounce || 0;
       head.rotation.z = p.tilt || 0;
-      ears.forEach(({ s, ear }) => { ear.rotation.z = -s * (0.18 + (p.flop || 0)); });
+      tail.rotation.z = Math.sin((p.bounce || 0) * 14 + (p.tilt || 0) * 6) * 0.55;
+      ears.forEach(({ s, ear }) => { ear.rotation.z = s * (0.34 + (p.flop || 0) * 0.65); });
       eyes.forEach(e => e.set(1 - (p.blink || 0)));
-      m.set(p.mouth || 0);
+      m.set(Math.max(0.35, p.mouth || 0)); // Always joyful happy puppy smile!
     },
   };
 }

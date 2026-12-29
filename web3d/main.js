@@ -18,31 +18,55 @@ const SKIES = {
   night: { top: '#0e1748', mid: '#253588', low: '#5b56aa', hemi: '#b8c8ff', ground: '#2a4a5e', key: '#ffe8c6' },
 };
 
-/** High-contrast 3D extruded title (crisp royal-purple side + bright white/gold face). */
+/** High-contrast 3D extruded MeloPop brand title (yellow 'Melo' + pink 'Pop' matching official logo!). */
 function makeTitle(text) {
+  const isMelo = /^melopop/i.test(text || '');
   const [c] = canvas(1600, 340);
-  const draw = (fill, stroke, lw) => {
+  const draw = (isFront) => {
     const [k, y] = canvas(c.width, c.height);
     let size = 216;
-    do { y.font = `800 ${size}px Baloo`; size -= 6; } while (y.measureText(text).width > c.width - 120);
-    y.textAlign = 'center';
+    const label = isMelo ? 'MeloPop' : text;
+    do { y.font = `800 ${size}px Baloo`; size -= 6; } while (y.measureText(label).width > c.width - 140);
     y.textBaseline = 'middle';
     y.lineJoin = 'round';
-    y.lineWidth = lw;
-    y.strokeStyle = stroke;
-    y.strokeText(text, c.width / 2, c.height / 2);
-    y.fillStyle = fill(y);
-    y.fillText(text, c.width / 2, c.height / 2);
+    y.lineCap = 'round';
+    if (isMelo) {
+      const w1 = y.measureText('Melo').width;
+      const w2 = y.measureText('Pop').width;
+      const x0 = (c.width - (w1 + w2)) / 2;
+      y.textAlign = 'left';
+      y.lineWidth = isFront ? 38 : 50;
+      y.strokeStyle = isFront ? '#ffffff' : '#3a1a78';
+      y.strokeText('Melo', x0, c.height / 2);
+      y.strokeText('Pop', x0 + w1, c.height / 2);
+      if (isFront) {
+        const g1 = y.createLinearGradient(0, 70, 0, 265);
+        g1.addColorStop(0, '#ffef5e');
+        g1.addColorStop(1, '#ffb81c');
+        y.fillStyle = g1;
+        y.fillText('Melo', x0, c.height / 2);
+        const g2 = y.createLinearGradient(0, 70, 0, 265);
+        g2.addColorStop(0, '#ff7399');
+        g2.addColorStop(1, '#ff356b');
+        y.fillStyle = g2;
+        y.fillText('Pop', x0 + w1, c.height / 2);
+      } else {
+        y.fillStyle = '#3a1a78';
+        y.fillText('Melo', x0, c.height / 2);
+        y.fillText('Pop', x0 + w1, c.height / 2);
+      }
+    } else {
+      y.textAlign = 'center';
+      y.lineWidth = isFront ? 34 : 46;
+      y.strokeStyle = isFront ? '#ffffff' : '#3a1a78';
+      y.strokeText(label, c.width / 2, c.height / 2);
+      y.fillStyle = isFront ? '#ffd22b' : '#3a1a78';
+      y.fillText(label, c.width / 2, c.height / 2);
+    }
     return k;
   };
-  const side = draw(() => '#2e1664', '#2e1664', 44);
-  const front = draw(y => {
-    const g = y.createLinearGradient(0, 80, 0, 260);
-    g.addColorStop(0, '#fff98a');
-    g.addColorStop(0.55, '#ffd020');
-    g.addColorStop(1, '#ff7838');
-    return g;
-  }, '#ffffff', 30);
+  const side = draw(false);
+  const front = draw(true);
   const root = group();
   const plane = (img, z) => {
     const m = new THREE.MeshBasicMaterial({ map: texture(img), transparent: true, alphaTest: 0.35, toneMapped: false, fog: false });
