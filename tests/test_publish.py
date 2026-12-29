@@ -10,8 +10,11 @@ from unittest import mock
 
 import requests
 
+import audio
 import catalog
 import reel
+import seo
+import thumbnail
 import upload
 import upload_meta
 
@@ -211,7 +214,8 @@ class MetaTest(unittest.TestCase):
         self.assertEqual([f"{upload_meta.GRAPH}/{upload_meta.FB_PAGE_ID}/video_reels", "https://rupload.example/fb",
                           f"{upload_meta.GRAPH}/{upload_meta.FB_PAGE_ID}/video_reels",
                           f"{upload_meta.GRAPH}/{upload_meta.IG_USER_ID}/media", "https://rupload.example/ig",
-                          f"{upload_meta.GRAPH}/{upload_meta.IG_USER_ID}/media_publish"], urls)
+                          f"{upload_meta.GRAPH}/{upload_meta.IG_USER_ID}/media_publish",
+                          f"{upload_meta.GRAPH}/m1/comments"], urls)
         finish = session.calls[2][1]
         self.assertEqual("SCHEDULED", finish["video_state"])
         self.assertEqual(12 * 3600 + 30 * 60, finish["scheduled_publish_time"] % 86400)
@@ -229,13 +233,102 @@ class MetaTest(unittest.TestCase):
         session = Meta(fail="video_reels")
         with self.assertRaisesRegex(SystemExit, "Facebook: .*bad token"):
             self.run_main(session, {"META_PAGE_ACCESS_TOKEN": "secret"})
-        self.assertTrue(session.calls[-1][0].endswith("media_publish"))
+        self.assertTrue(session.calls[-2][0].endswith("media_publish"))
 
     def test_instagram_processing_error_is_not_published(self):
         session = Meta(status="ERROR")
         with self.assertRaisesRegex(RuntimeError, "could not process"):
             upload_meta.post_instagram(self.video, "c", "1", "t", session=session, sleep=lambda s: None)
         self.assertFalse(any(url.endswith("media_publish") for url, _, _ in session.calls))
+
+    def test_first_comment_on_both_when_posting_now(self):
+        session = Meta()
+        self.run_main(session, {"META_PAGE_ACCESS_TOKEN": "secret"})
+        comments = [data["message"] for url, data, _ in session.calls if url.endswith("/comments")]
+        self.assertEqual([seo.FIRST_COMMENT["english"]] * 2, comments)
+
+    def test_refused_comment_does_not_fail_the_post(self):
+        out = self.run_main(Meta(fail="/comments"), {"META_PAGE_ACCESS_TOKEN": "secret"})
+        self.assertIn("::warning::first comment failed", out)
+
+
+class SeoTest(unittest.TestCase):
+    def test_every_rhyme_fits_youtube_limits(self):
+        for rhyme in catalog.load_rhymes():
+            for language, cfg in CONFIG.items():
+                snippet = upload.metadata(rhyme, language, cfg["youtube"])["snippet"]  # validates lengths
+                self.assertIn(cfg["brand"], snippet["title"])
+                self.assertIn(seo.lyrics(rhyme, language), snippet["description"])
+                self.assertIn("sub_confirmation=1", snippet["description"])
+                self.assertEqual(len(snippet["tags"]), len({t.casefold() for t in snippet["tags"]}))
+                hashtags = [w for w in seo.reel_caption(rhyme, language).split() if w.startswith("#")]
+                self.assertTrue(8 <= len(hashtags) <= 10, hashtags)
+
+    def test_long_titles_and_tags_are_cut_to_fit(self):
+        rhyme = {"english": {"title": "x" * 80, "tags": [f"tag number {i:03}" for i in range(60)]}}
+        self.assertEqual("x" * 80 + " | MeloPop Kids", seo.title(rhyme, "english", "MeloPop Kids"))
+        tags = seo.tags(rhyme, "english")
+        self.assertLessEqual(sum(len(t) + 2 * (" " in t) for t in tags) + len(tags) - 1, 500)
+
+
+class ThumbnailTest(unittest.TestCase):
+    def test_small_1280x720_jpeg_from_a_4k_frame(self):
+        frame = thumbnail.Image.effect_noise((3840, 2160), 90).convert("RGB")
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "t.jpg"
+            for brand, title in (("MeloPop Kids", "Little River Flows On (Dance Edition)"),
+                                 ("MeloPop Hindi", "कल कल बहती नदी")):
+                thumbnail.save(thumbnail.compose(frame, title, brand), target)
+                with thumbnail.Image.open(target) as image:
+                    self.assertEqual(("JPEG", (1280, 720)), (image.format, image.size))
+                self.assertLess(target.stat().st_size, 2_000_000)
+
+
+class CaptionsTest(unittest.TestCase):
+    def test_srt_from_the_lyric_timings(self):
+        story = {"intro": "Hello!", "outro": "Bye!", "starts": [2.0, 4.5], "total": 3605.25,
+                 "timeline": [[("Twinkle,", 2.0, 2.5), ("star", 2.5, 4.0004)]]}
+        self.assertEqual("1\n00:00:00,000 --> 00:00:02,000\nHello!\n\n"
+                         "2\n00:00:02,000 --> 00:00:04,000\nTwinkle, star\n\n"
+                         "3\n00:00:04,500 --> 01:00:05,250\nBye!\n\n", audio.srt(story))
+
+
+class ExtrasTest(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.jpg, self.srt = Path(directory.name) / "v.jpg", Path(directory.name) / "v.srt"
+
+    def add(self, status):
+        calls = []
+
+        def post(url, **kwargs):
+            calls.append((url, kwargs))
+            return Response(200, {"access_token": "t"}) if url == upload.TOKEN_URL else Response(status, "no")
+
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            upload.add_extras("abc", "hi", self.jpg, self.srt, ENV, session=mock.Mock(post=post))
+        return [c for c in calls if c[0] != upload.TOKEN_URL], out.getvalue()
+
+    def test_sends_thumbnail_and_captions(self):
+        self.jpg.write_bytes(b"jpeg")
+        self.srt.write_text("1\ncaption")
+        calls, _ = self.add(200)
+        self.assertEqual([upload.THUMBNAIL_URL, upload.CAPTIONS_URL], [url for url, _ in calls])
+        self.assertEqual({"videoId": "abc"}, calls[0][1]["params"])
+        self.assertIn(b'"language": "hi"', calls[1][1]["data"])
+        self.assertIn(b"caption", calls[1][1]["data"])
+
+    def test_refusal_is_only_a_warning(self):
+        self.jpg.write_bytes(b"jpeg")
+        self.srt.write_text("x")
+        _, out = self.add(403)
+        self.assertIn("::warning::thumbnail not added", out)
+        self.assertIn("::warning::captions not added", out)
+
+    def test_nothing_to_add(self):
+        self.assertEqual([], self.add(200)[0])
 
 
 if __name__ == "__main__":

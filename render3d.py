@@ -20,7 +20,7 @@ from kokoro_onnx import Kokoro
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
-from audio import FPS, SR, build_audio
+from audio import FPS, SR, build_audio, srt
 from catalog import ROOT, daily_id, find, load_config, load_rhymes, video_path
 
 WORK = ROOT / "work3d"
@@ -105,6 +105,7 @@ def render(url, language, story, workers, width=1280, height=720, gpu=False, ups
             "-pix_fmt", "yuv420p", "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-ar", "48000",
             "-c:a", "aac", "-b:a", "320k", "-shortest", "-movflags", "+faststart", str(target)]
     subprocess.run(cmd, check=True)
+    target.with_suffix(".srt").write_text(srt(story), encoding="utf-8")
     shutil.rmtree(frames)
     print(target)
 

@@ -16,8 +16,9 @@ from pathlib import Path
 
 import requests
 
+import seo
 from catalog import daily_id, find, load_config
-from reel import CTA, reel_path
+from reel import reel_path
 from upload import check, publish_time
 
 GRAPH = "https://graph.facebook.com/v21.0"
@@ -25,13 +26,7 @@ IG_UPLOAD = "https://rupload.facebook.com/ig-api-upload/v21.0"
 FB_PAGE_ID = "61598471690828"
 IG_USER_ID = "17841412248635894"
 POLLS = 30
-HASHTAGS = "#NurseryRhymes #KidsSongs #MeloPop"
-
-
-def caption(rhyme, language, config):
-    handle = config["youtube"]["handle"]
-    return (f"{rhyme[language]['title']} | {config['brand']}\n\n"
-            f"{CTA[language]}: youtube.com/{handle}\n\n{HASHTAGS}")
+COVER_MS = 6000
 
 
 def upload_file(url, video, token, session):
@@ -62,7 +57,7 @@ def post_instagram(video, text, user_id, token, video_url=None, session=requests
     auth = {"Authorization": f"Bearer {token}"}
     source = {"video_url": video_url} if video_url else {"upload_type": "resumable"}
     container = check(session.post(f"{GRAPH}/{user_id}/media", headers=auth, timeout=60,
-                                   data={"media_type": "REELS", "caption": text, **source}),
+                                   data={"media_type": "REELS", "caption": text, "thumb_offset": COVER_MS, **source}),
                       "creating the Instagram reel").json()
     if not video_url:
         upload_file(container.get("uri") or f"{IG_UPLOAD}/{container['id']}", video, token, session)
@@ -80,6 +75,15 @@ def post_instagram(video, text, user_id, token, video_url=None, session=requests
                               headers=auth, timeout=60), "publishing the Instagram reel").json()["id"]
 
 
+def first_comment(post_id, message, token, session=requests):
+    """The account's own comment under its new post. A failure is only a warning."""
+    try:
+        check(session.post(f"{GRAPH}/{post_id}/comments", data={"message": message}, timeout=60,
+                           headers={"Authorization": f"Bearer {token}"}), "first comment")
+    except (RuntimeError, requests.RequestException) as error:
+        print(f"::warning::{error}")
+
+
 def main(argv=None, env=os.environ, session=requests):
     config = load_config()
     parser = argparse.ArgumentParser()
@@ -91,9 +95,8 @@ def main(argv=None, env=os.environ, session=requests):
     args = parser.parse_args(argv)
 
     rhyme = find(args.rhyme or daily_id(buffer_days=args.buffer_days))
-    cfg = config["languages"][args.language]
     video = args.video or reel_path(rhyme["id"], args.language)
-    text = caption(rhyme, args.language, cfg)
+    text = seo.reel_caption(rhyme, args.language)
     page_id = env.get("META_FB_PAGE_ID") or FB_PAGE_ID
     user_id = env.get("META_IG_USER_ID") or IG_USER_ID
     publish_at = publish_time(args.language, args.buffer_days)
@@ -119,9 +122,14 @@ def main(argv=None, env=os.environ, session=requests):
     }
     for name, post in posts.items():
         try:
-            print(f"{name} reel posted: {post()}")
+            post_id = post()
         except (RuntimeError, requests.RequestException) as error:
             failures.append(f"{name}: {error}")
+            continue
+        print(f"{name} reel posted: {post_id}")
+        # a scheduled Facebook reel is not public yet, so it cannot be commented on
+        if not (name == "Facebook" and publish_at):
+            first_comment(post_id, seo.FIRST_COMMENT[args.language], token, session)
     if failures:
         raise SystemExit("\n".join(failures))
 

@@ -125,6 +125,19 @@ def add(track, x, at):
         track[i:i + n] += x[:n]
 
 
+def srt(story):
+    """SubRip captions of a story: the intro, each sung line and the outro."""
+    def stamp(seconds):
+        ms = round(seconds * 1000)
+        return f"{ms // 3600000:02}:{ms // 60000 % 60:02}:{ms // 1000 % 60:02},{ms % 1000:03}"
+
+    starts = story["starts"]
+    cues = [(0, starts[0], story["intro"])]
+    cues += [(line[0][1], line[-1][2], " ".join(word for word, _, _ in line)) for line in story["timeline"]]
+    cues.append((starts[len(story["timeline"])], story["total"], story["outro"]))
+    return "".join(f"{i}\n{stamp(a)} --> {stamp(b)}\n{text}\n\n" for i, (a, b, text) in enumerate(cues, 1))
+
+
 def music(total, beat, melody, harmony):
     out = np.zeros(int(total * SR))
     bell = [(1, 1.0), (2, 0.28), (3, 0.14), (4.2, 0.08)]

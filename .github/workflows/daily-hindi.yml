@@ -47,10 +47,16 @@ jobs:
         run: echo "RHYME=${RHYME_INPUT:-$(python catalog.py --buffer-days 2)}" >> "$GITHUB_ENV"
       - name: Render (4K UHD)
         run: python render3d.py hindi --rhyme "$RHYME" --4k
+      - name: Make the thumbnail
+        continue-on-error: true
+        run: python thumbnail.py hindi --rhyme "$RHYME"
       - uses: actions/upload-artifact@v4
         with:
           name: melopop-hindi
-          path: output/*.mp4
+          path: |
+            output/*.mp4
+            output/*.jpg
+            output/*.srt
           retention-days: 7
       - name: Upload & schedule on YouTube (2-day buffer)
         if: github.event_name == 'schedule' || !inputs.dry_run

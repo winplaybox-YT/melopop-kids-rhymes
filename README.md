@@ -55,7 +55,8 @@ To get them:
 3. Create an OAuth client of type **Web application** with the redirect URI
    `https://developers.google.com/oauthplayground`.
 4. In the [OAuth Playground](https://developers.google.com/oauthplayground), open the settings, tick
-   *Use your own OAuth credentials*, authorise the scope `https://www.googleapis.com/auth/youtube.upload`
+   *Use your own OAuth credentials*, authorise the scopes `https://www.googleapis.com/auth/youtube.upload` and
+   `https://www.googleapis.com/auth/youtube.force-ssl` (captions)
    and pick the **channel** (not just the Google account) in the chooser. Exchange the code and copy the
    refresh token. Repeat for the other channel.
 
@@ -77,7 +78,8 @@ Instagram account.
 
 Add the secret `META_PAGE_ACCESS_TOKEN`: a long-lived **Page** access token of the Page linked to the
 Instagram professional account, with `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`,
-`instagram_basic` and `instagram_content_publish`. Without it the run succeeds and posts nothing.
+`pages_manage_engagement`, `instagram_basic`,
+`instagram_content_publish` and `instagram_manage_comments`. Without it the run succeeds and posts nothing.
 
 The account ids default to Page `61598471690828` and Instagram `17841412248635894`. If
 `GET /me?fields=id,instagram_business_account` with the token shows other ids, set the Actions
@@ -87,6 +89,17 @@ variables `META_FB_PAGE_ID` and `META_IG_USER_ID`.
 python reel.py english --rhyme twinkle         # needs the rendered video
 python upload_meta.py english --rhyme twinkle --dry-run
 ```
+
+## SEO, thumbnails and captions
+
+- `seo.py`: YouTube title, description and tags; reel captions, hashtags and first comment. The links
+  in the description come from `links` in `config.json`.
+- `thumbnail.py`: 1280x720 JPEG next to the video. YouTube accepts custom thumbnails only from
+  phone-verified channels; without that `upload.py` warns and carries on.
+- `render3d.py` writes `.srt` captions next to the video, and `upload.py` adds them if the token allows.
+- The accounts post one first comment on their own reel: on Instagram, and on Facebook only when the reel
+  is not scheduled. YouTube turns comments off on Made for Kids videos.
+- Nothing likes, comments or views automatically beyond that: fake engagement gets channels removed.
 
 ## Files
 

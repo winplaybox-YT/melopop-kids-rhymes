@@ -15,10 +15,13 @@ from pathlib import Path
 
 import requests
 
+import seo
 from catalog import daily_id, find, load_config, video_path
 
 TOKEN_URL = "https://oauth2.googleapis.com/token"
 UPLOAD_URL = "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status"
+THUMBNAIL_URL = "https://www.googleapis.com/upload/youtube/v3/thumbnails/set?uploadType=media"
+CAPTIONS_URL = "https://www.googleapis.com/upload/youtube/v3/captions?uploadType=multipart&part=snippet"
 CREATOR_BROKER_URL = "https://creator-api.winplaybox.in/v1/pipeline/youtube-token"
 CREATOR_AUDIENCE = "creator-api"
 ENV = ("YT_CLIENT_ID", "YT_CLIENT_SECRET", "YT_REFRESH_TOKEN")
@@ -39,13 +42,13 @@ def publish_time(language, buffer_days):
 
 
 def metadata(rhyme, language, channel, publish_at=None):
-    text = rhyme[language]
+    text = seo.youtube(rhyme, language)
     status = {"privacyStatus": "private", "publishAt": publish_at, "selfDeclaredMadeForKids": True} if publish_at else {
         "privacyStatus": "public", "selfDeclaredMadeForKids": True
     }
     body = {
         "snippet": {
-            "title": text["video_title"],
+            "title": text["title"],
             "description": text["description"],
             "tags": text["tags"],
             "categoryId": channel["category_id"],
@@ -151,6 +154,27 @@ def upload(video, body, env, session=requests, sleep=time.sleep, channel_id=None
     raise RuntimeError(f"upload did not finish after {ATTEMPTS} attempts")
 
 
+def add_extras(video_id, language, thumbnail, captions, env, session=requests, channel_id=None):
+    """Set the thumbnail and captions that exist. A failure is a warning: the video is already up."""
+    def attempt(what, url, content_type, data, **params):
+        try:
+            auth = {"Authorization": f"Bearer {access_token(env, session, channel_id=channel_id)}"}
+            check(session.post(url, params=params, data=data, timeout=120,
+                               headers={**auth, "Content-Type": content_type}), what)
+            print(f"{what} added")
+        except (RuntimeError, requests.RequestException) as error:
+            print(f"::warning::{what} not added: {error}")
+
+    if thumbnail.is_file():
+        attempt("thumbnail", THUMBNAIL_URL, "image/jpeg", thumbnail.read_bytes(), videoId=video_id)
+    if captions.is_file():
+        snippet = json.dumps({"snippet": {"videoId": video_id, "language": language, "name": ""}})
+        body = (f"--part\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{snippet}\r\n"
+                "--part\r\nContent-Type: application/octet-stream\r\n\r\n").encode()
+        attempt("captions", CAPTIONS_URL, "multipart/related; boundary=part",
+                body + captions.read_bytes() + b"\r\n--part--")
+
+
 def problems(video, channel, scheduled=False):
     """What YouTube changed compared with what was asked for."""
     found = []
@@ -201,6 +225,8 @@ def main(argv=None):
 
     result = upload(video, body, os.environ, channel_id=channel["channel_id"])
     print(f"uploaded https://youtu.be/{result['id']} to {channel['handle']}")
+    add_extras(result["id"], channel["language"], video.with_suffix(".jpg"), video.with_suffix(".srt"),
+               os.environ, channel_id=channel["channel_id"])
     found = problems(result, channel, scheduled=bool(publish_at))
     if found:
         raise SystemExit("\n".join(found))
