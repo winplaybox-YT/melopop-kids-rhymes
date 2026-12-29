@@ -44,7 +44,8 @@ class Session:
 class CatalogTest(unittest.TestCase):
     def test_a_week_of_rhymes(self):
         rhymes = catalog.load_rhymes()
-        self.assertEqual(7, len({r["id"] for r in rhymes}))
+        self.assertGreaterEqual(len(rhymes), 365)
+        self.assertEqual(len(rhymes), len({r["id"] for r in rhymes}))
         for rhyme in rhymes:
             for i, (notes, chords) in enumerate(zip(rhyme["melody"], rhyme["harmony"])):
                 with self.subTest(rhyme=rhyme["id"], line=i + 1):
@@ -55,10 +56,12 @@ class CatalogTest(unittest.TestCase):
             self.assertEqual(len(rhyme["melody"]), len(rhyme["harmony"]))
 
     def test_daily_rotation(self):
-        monday = date(2027, 1, 4)
-        ids = [catalog.daily_id(monday + timedelta(days=i)) for i in range(8)]
-        self.assertEqual([r["id"] for r in catalog.load_rhymes()], ids[:7])
-        self.assertEqual(ids[0], ids[7])
+        start = date(2027, 1, 1)
+        rhymes = catalog.load_rhymes()
+        ids = [catalog.daily_id(start + timedelta(days=i)) for i in range(7)]
+        self.assertEqual([r["id"] for r in rhymes[:7]], ids)
+        self.assertEqual(rhymes[0]["id"], catalog.daily_id(start + timedelta(days=len(rhymes))))
+        self.assertEqual(catalog.daily_id(start, buffer_days=2), rhymes[2]["id"])
 
 
 class MetadataTest(unittest.TestCase):

@@ -3,13 +3,19 @@
 Renders a 3D nursery rhyme (Kokoro voice, synthesized music, three.js visuals) and uploads it
 every day to two YouTube channels, as public and **Made for Kids**.
 
-| Channel | Handle | Channel ID | Workflow | Time |
+| Channel | Handle | Channel ID | Workflow | Best Viral Time |
 |---|---|---|---|---|
-| MeloPop Kids (English) | `@MeloPopKidsRhymes` | `UChNJQSmng8VM6HxH-cWgYrQ` | `daily-english.yml` | 12:00 UTC / 17:30 IST |
-| MeloPop Hindi | `@MeloPopHindiRhymes` | `UC27Q_0KG-X-sMen6TwcTaNg` | `daily-hindi.yml` | 10:30 UTC / 16:00 IST |
+| MeloPop Kids (English) | `@MeloPopKidsRhymes` | `UChNJQSmng8VM6HxH-cWgYrQ` | `daily-english.yml` | **12:30 UTC / 18:00 IST / 07:30 ET** (US morning + UK lunch + India evening) |
+| MeloPop Hindi | `@MeloPopHindiRhymes` | `UC27Q_0KG-X-sMen6TwcTaNg` | `daily-hindi.yml` | **11:30 UTC / 17:00 IST** (India post-school peak kids TV/mobile slot) |
 
-The seven rhymes in `rhymes.json` rotate by UTC weekday, Monday first. After a week they repeat:
-add more before then. GitHub may start scheduled runs late.
+- **5-Year Catalog (`2027-01-01` → `2031-12-31`, `1,826` days):** `rhymes.json` contains 365 unique master rhymes for Year 1 plus curated Dance (Year 2 incl. Leap Day special), Bedtime Night (Year 3), Sing-Along Remix (Year 4), and Extended Anniversary (Year 5) editions.
+- **Rolling 2-Day Buffer:** Workflows pick `catalog.py --buffer-days 2`, render in **4K UHD (`3840x2160`)**, and schedule YouTube uploads 2 days ahead via `publishAt` (`private` until scheduled time).
+- **COPPA / Made for Kids (`selfDeclaredMadeForKids: true`):** Locked ON for every single video — legally mandatory for nursery rhymes and required to appear inside the **YouTube Kids** app.
+- **Zero-Secret Auth (Creator Intelligence OIDC Broker):** `upload.py` automatically requests a short-lived YouTube access token from `https://creator-api.winplaybox.in/v1/pipeline/youtube-token` using GitHub OIDC (`audience=creator-api`). Add this grant on Creator API:
+  ```
+  PIPELINE_TOKEN_GRANTS=winplaybox-YT/melopop-kids-rhymes=UChNJQSmng8VM6HxH-cWgYrQ,UC27Q_0KG-X-sMen6TwcTaNg
+  ```
+  Local runs can still use `YT_CLIENT_ID`, `YT_CLIENT_SECRET`, and `YT_REFRESH_TOKEN`.
 
 ## Run locally
 

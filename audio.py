@@ -9,6 +9,34 @@ ROOT = Path(__file__).parent
 FPS, SR = 30, 24000
 
 CHORDS = {"C": [48, 52, 55], "F": [53, 57, 60], "G": [55, 59, 62]}
+_NOTE_MAP = {"C": 0, "C#": 1, "Db": 1, "D": 2, "D#": 3, "Eb": 3, "E": 4, "F": 5, "F#": 6, "Gb": 6, "G": 7, "G#": 8, "Ab": 8, "A": 9, "A#": 10, "Bb": 10, "B": 11}
+
+
+def chord_notes(name):
+    """Dynamic chord parser supporting all major/minor/7th chords (prevents KeyError on transposed keys)."""
+    if name in CHORDS:
+        return CHORDS[name]
+    import re
+    m = re.match(r"^([A-G][#b]?)(m|7|maj7|m7|dim|sus4)?$", name.strip())
+    if not m:
+        return CHORDS["C"]
+    root = 48 + _NOTE_MAP[m.group(1)]
+    if root > 55:
+        root -= 12
+    qual = m.group(2) or ""
+    if qual == "m":
+        return [root, root + 3, root + 7]
+    if qual == "m7":
+        return [root, root + 3, root + 7, root + 10]
+    if qual == "7":
+        return [root, root + 4, root + 7, root + 10]
+    if qual == "maj7":
+        return [root, root + 4, root + 7, root + 11]
+    if qual == "dim":
+        return [root, root + 3, root + 6]
+    if qual == "sus4":
+        return [root, root + 5, root + 7]
+    return [root, root + 4, root + 7]
 INTRO_BEATS = OUTRO_BEATS = 8
 # IPA vowels, with the stress and length marks that are timed as part of them.
 VOWELS = set("aeiouæɐɑɒɔəɚɛɜɝɪʊʌˈˌː\u0303")
@@ -99,21 +127,35 @@ def add(track, x, at):
 
 def music(total, beat, melody, harmony):
     out = np.zeros(int(total * SR))
-    bell = [(1, 1.0), (2, 0.25), (3, 0.12), (4.2, 0.08)]
-    soft = [(1, 1.0), (2, 0.2)]
+    bell = [(1, 1.0), (2, 0.28), (3, 0.14), (4.2, 0.08)]
+    marimba = [(1, 1.0), (3.98, 0.16)]
+    soft = [(1, 1.0), (2, 0.22)]
+    rng_shaker = np.random.default_rng(42)
+
+    def shaker(seconds):
+        n = int(seconds * SR)
+        noise = rng_shaker.standard_normal(n)
+        t = np.arange(n) / SR
+        env = np.exp(-t * 28.0) * np.minimum(t / 0.004, 1.0)
+        return noise * env
 
     def phrase(start, notes, chords):
         at = start
         for note, beats in notes:
-            add(out, 0.20 * tone(hz(note + 12), beat * min(max(beats * 1.8, 0.9), 3), bell, 3.0), at)
+            # Bright toy glockenspiel + warm marimba double
+            add(out, 0.18 * tone(hz(note + 12), beat * min(max(beats * 1.7, 0.85), 3), bell, 3.0), at)
+            add(out, 0.11 * tone(hz(note), beat * min(max(beats * 1.1, 0.5), 1.8), marimba, 6.5, 0.003), at)
             at += beat * beats
         for i, name in enumerate(chords.split()):
             at = start + i * 2 * beat
-            chord = CHORDS[name]
-            add(out, 0.16 * tone(hz(chord[0] - 12), beat * 1.9, soft, 1.5, 0.02), at)
+            chord = chord_notes(name)
+            # Warm bouncy bass
+            add(out, 0.18 * tone(hz(chord[0] - 12), beat * 1.6, soft, 1.8, 0.015), at)
+            # Cheerful chord stab + gentle shaker groove on off-beats
             for k in (0, 1):
                 for note in chord:
-                    add(out, 0.035 * tone(hz(note + 12), beat * 0.9, soft, 4.0, 0.01), at + (k + 0.5) * beat)
+                    add(out, 0.036 * tone(hz(note + 12), beat * 0.85, soft, 4.2, 0.01), at + (k + 0.5) * beat)
+                add(out, 0.022 * shaker(min(0.09, beat * 0.22)), at + (k + 0.5) * beat)
 
     def fill(start, beats, first):
         done, i = 0, first

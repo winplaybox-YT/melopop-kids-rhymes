@@ -1,65 +1,72 @@
-// Director: one shot per lyric line, rendered deterministically frame by frame.
-// Pipeline adapted from the TECH UNLOCKED (Telegram @techunlockedai) three.js video skill.
-import { THREE, V, clamp, lerp, ease, backOut, rng, canvas, texture, mesh, mat, group } from './util.js';
+// Resolution-independent 3D director (supports 720p, 1080p, 4K 3840x2160, and 8K 7680x4320).
+import { THREE, V, clamp, lerp, ease, backOut, rng, canvas, texture, mesh, mat, group, buildStudioEnv } from './util.js';
 import { makeKid, makePip, makeBunny, starGeometry } from './chars.js';
 import { makeWorld } from './world.js';
 import { makeProp } from './props.js';
 
 const PI = Math.PI;
-const W = 1280, H = 720, FPS = 30;
+const qs = new URLSearchParams(location.search);
+const W = Math.max(640, parseInt(qs.get('w') || '1280', 10));
+const H = Math.max(360, parseInt(qs.get('h') || '720', 10));
+const S = W / 1280; // Crisp scale factor so 4K/8K UI, fonts, pills & bloom stay identical & razor sharp!
+const FPS = 30;
 let renderer, out, ctx, scene, camera, world, kid, pip, bun, hemi, key, rim, title, confetti, prop, story;
 
 const SKIES = {
-  party: { top: '#5b7cff', mid: '#c18cff', low: '#ffb3a0', hemi: '#fff0fa', ground: '#8fd07a', key: '#fff0d6' },
-  day: { top: '#1f8fff', mid: '#6cc6ff', low: '#d8f4ff', hemi: '#ffffff', ground: '#8fd07a', key: '#fff3da' },
-  night: { top: '#17206b', mid: '#3b47b8', low: '#b277d8', hemi: '#c9d4ff', ground: '#6fae8a', key: '#ffe7c2' },
+  party: { top: '#4a55dc', mid: '#9f78eb', low: '#ffbbab', hemi: '#fff2fa', ground: '#7bc678', key: '#fff2dc' },
+  day:   { top: '#1a85ff', mid: '#63c4ff', low: '#dcf4ff', hemi: '#ffffff', ground: '#86d26c', key: '#fff5df' },
+  night: { top: '#0e1748', mid: '#253588', low: '#5b56aa', hemi: '#b8c8ff', ground: '#2a4a5e', key: '#ffe8c6' },
 };
 
-/** Extruded-looking title: the word drawn on stacked planes. */
+/** High-contrast 3D extruded title (crisp royal-purple side + bright white/gold face). */
 function makeTitle(text) {
-  const [c, x] = canvas(1600, 340);
-  const draw = (fill, stroke) => {
+  const [c] = canvas(1600, 340);
+  const draw = (fill, stroke, lw) => {
     const [k, y] = canvas(c.width, c.height);
-    let size = 230;
-    do { y.font = `800 ${size}px Baloo`; size -= 6; } while (y.measureText(text).width > c.width - 90);
+    let size = 216;
+    do { y.font = `800 ${size}px Baloo`; size -= 6; } while (y.measureText(text).width > c.width - 120);
     y.textAlign = 'center';
     y.textBaseline = 'middle';
     y.lineJoin = 'round';
-    y.lineWidth = 34;
+    y.lineWidth = lw;
     y.strokeStyle = stroke;
     y.strokeText(text, c.width / 2, c.height / 2);
     y.fillStyle = fill(y);
     y.fillText(text, c.width / 2, c.height / 2);
     return k;
   };
-  const side = draw(() => '#5a1f8c', '#5a1f8c');
+  const side = draw(() => '#2e1664', '#2e1664', 44);
   const front = draw(y => {
-    const g = y.createLinearGradient(0, 70, 0, 270);
-    g.addColorStop(0, '#fff76a');
-    g.addColorStop(0.55, '#ffd21f');
-    g.addColorStop(1, '#ff7a3d');
+    const g = y.createLinearGradient(0, 80, 0, 260);
+    g.addColorStop(0, '#fff98a');
+    g.addColorStop(0.55, '#ffd020');
+    g.addColorStop(1, '#ff7838');
     return g;
-  }, '#ffffff');
+  }, '#ffffff', 30);
   const root = group();
   const plane = (img, z) => {
     const m = new THREE.MeshBasicMaterial({ map: texture(img), transparent: true, alphaTest: 0.35, toneMapped: false, fog: false });
-    const p = new THREE.Mesh(new THREE.PlaneGeometry(8.2, 8.2 * c.height / c.width), m);
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(7.9, 7.9 * c.height / c.width), m);
     p.position.z = z;
     root.add(p);
   };
-  for (let i = 0; i < 12; i++) plane(side, -0.3 + i * 0.024);
+  for (let i = 0; i < 12; i++) plane(side, -0.34 + i * 0.026);
   plane(front, 0);
   return root;
 }
 
+/** Confetti framed cleanly along left/right & behind cast — never blocking Melo's face or title! */
 function makeConfetti() {
   const r = rng(5), colors = ['#ff5d8f', '#ffd23f', '#4fd1ff', '#8cff6b', '#b985ff'];
-  const geo = starGeometry(0.14, 0.04, 0.02);
-  const mats = colors.map(c => mat(c, { emissive: c, emissiveIntensity: 0.45 }));
+  const geo = starGeometry(0.11, 0.03, 0.015);
+  const mats = colors.map(c => mat(c, { emissive: c, emissiveIntensity: 0.38 }));
   const root = group();
-  for (let i = 0; i < 90; i++) {
+  for (let i = 0; i < 56; i++) {
     const p = mesh(geo, mats[i % mats.length], 0, 0, 0, false);
-    p.userData = [(r() - 0.5) * 18, r() * 11, (r() - 0.5) * 7 - 1, r() * 7, 0.7 + r()];
+    const side = i % 2 === 0 ? -1 : 1;
+    const x = side * (3.6 + r() * 6.5);
+    const z = -2.2 - r() * 5.0;
+    p.userData = [x, r() * 11, z, r() * 7, 0.55 + r() * 0.75];
     root.add(p);
   }
   return root;
@@ -71,17 +78,23 @@ window.init = async data => {
   await face.load();
   document.fonts.add(face);
 
-  renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(1);
   renderer.setSize(W, H, false);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+
   out = document.getElementById('o');
   out.width = W;
   out.height = H;
   ctx = out.getContext('2d');
 
   scene = new THREE.Scene();
+  // Studio IBL environment lighting (huge Pixar/vinyl-toy realism boost!)
+  scene.environment = buildStudioEnv(renderer);
+  scene.environmentIntensity = 0.42;
   camera = new THREE.PerspectiveCamera(32, W / H, 0.1, 400);
   world = makeWorld();
   kid = makeKid();
@@ -89,21 +102,22 @@ window.init = async data => {
   bun = makeBunny();
   title = makeTitle(story.brand);
   confetti = makeConfetti();
-  prop = makeProp(story.rhyme);
-  hemi = new THREE.HemisphereLight('#ffffff', '#66aa66', 1.35);
-  key = new THREE.DirectionalLight('#ffffff', 2.0);
-  rim = new THREE.DirectionalLight('#ff9ee6', 1.6);
+  prop = makeProp(story.rhyme, story.title);
+
+  hemi = new THREE.HemisphereLight('#ffffff', '#66aa66', 1.3);
+  key = new THREE.DirectionalLight('#fff5e0', 2.25);
+  rim = new THREE.DirectionalLight('#ffa8ec', 1.45);
   key.castShadow = true;
-  key.shadow.mapSize.set(1536, 1536);
+  const shadowRes = W >= 2560 ? 2048 : 1536;
+  key.shadow.mapSize.set(shadowRes, shadowRes);
   key.shadow.bias = -0.0004;
-  key.shadow.normalBias = 0.04;
-  key.shadow.radius = 5;
-  Object.assign(key.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 60 });
+  key.shadow.normalBias = 0.035;
+  key.shadow.radius = 4;
+  Object.assign(key.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 1, far: 65 });
   if (prop.pond) world.clearFlowers(prop.pond.radius, prop.pond.z);
   scene.add(world.scene, prop.root, kid.root, pip.root, bun.root, title, confetti, hemi, key, key.target, rim, rim.target);
 };
 
-/** Blinks every few seconds, offset per character. */
 const blink = (t, offset) => {
   const u = (t + offset) % 3.1;
   return u < 0.18 ? Math.sin(u / 0.18 * PI) : 0;
@@ -125,236 +139,258 @@ function perform(t, shot, st, u, line) {
   const open = sing > 0.06 ? clamp(0.2 + sing * 0.9) : 0;
 
   const p = {
-    bounce: hop * 0.18, sway: sway * 0.07, tilt: -sway * 0.12, blink: blink(t, 0.4), mouth: open, brow: sing * 0.05,
+    bounce: hop * 0.16, sway: sway * 0.06, tilt: -sway * 0.11, blink: blink(t, 0.4), mouth: open, brow: sing * 0.045,
     left: [0.55 + sway * 0.25, 0.1, 0.35], right: [0.55 - sway * 0.25, 0.1, 0.35],
   };
-  const wave = [2.25 + Math.sin(t * 9) * 0.12, 0.15, 0.45 + Math.sin(t * 9) * 0.5];
-  const sparkleHands = s => [1.75 + Math.sin(t * PI / beat + s) * 0.3, 0.35, 0.8 + Math.sin(t * 7 + s) * 0.3];
-  const pipPose = { bounce: Math.sin(t * 2.6) * 0.18, tilt: Math.sin(t * 2) * 0.18, blink: blink(t, 1.7), mouth: open * 0.8 };
-  const bunPose = { bounce: hop * 0.45, tilt: sway * 0.15, flop: hop * 0.25, blink: blink(t, 2.3), mouth: open * 0.7 };
+  const wave = [2.25 + Math.sin(t * 9) * 0.12, 0.15, 0.45 + Math.sin(t * 9) * 0.45];
+  const sparkleHands = s => [1.75 + Math.sin(t * PI / beat + s) * 0.28, 0.32, 0.78 + Math.sin(t * 7 + s) * 0.28];
+  const pipPose = { bounce: Math.sin(t * 2.6) * 0.16, tilt: Math.sin(t * 2) * 0.16, blink: blink(t, 1.7), mouth: open * 0.8 };
+  const bunPose = { bounce: hop * 0.42, tilt: sway * 0.14, flop: hop * 0.22, blink: blink(t, 2.3), mouth: open * 0.7 };
 
   kid.root.position.set(0, 0, 0);
   kid.root.rotation.set(0, 0, 0);
-  pip.root.position.set(-3, 3.6, 0);
-  pip.root.scale.setScalar(0.95);
-  bun.root.position.set(2.7, 0, 0.4);
+  pip.root.position.set(-3.1, 3.65, 0);
+  pip.root.scale.setScalar(0.92);
+  bun.root.position.set(2.55, 0, 0.35);
   bun.root.rotation.y = -0.25;
   bun.root.visible = true;
   world.ride.visible = false;
   world.diamond.visible = false;
-  world.moon.position.set(12, 13, -24);
-  world.moon.scale.setScalar(1.1);
-  world.sun.position.set(11, 13, -24);
+  // Cleanly separated from clouds!
+  world.moon.position.set(9.5, 13.5, -24);
+  world.moon.scale.setScalar(1.05);
+  world.sun.position.set(10.5, 13.5, -24);
   title.visible = confetti.visible = false;
-  const storyProp = story.theme === 'day';
-  if (storyProp) {
-    bun.root.position.set(-2.7, 0, 0.4);
+
+  const hasSideProp = prop.focus && Math.abs(prop.focus[0]) > 1.2;
+  if (hasSideProp || story.theme === 'day') {
+    bun.root.position.set(-2.55, 0, 0.35);
     bun.root.rotation.y = 0.25;
-    pip.root.position.set(-3.2, 4.1, 0);
+    pip.root.position.set(-3.2, 4.15, 0);
   }
 
   if (shot === 'intro' || shot === 'outro') {
     p.right = wave;
-    p.mouth = open || 0.45;
+    p.mouth = open || 0.42;
     title.visible = confetti.visible = true;
-    const pop = shot === 'intro' ? backOut(st / 0.9) : 1;
-    title.position.set(0, 6.05 + Math.sin(t * 2) * 0.1, 0.4);
-    title.scale.setScalar(1.12 * Math.max(0.01, pop));
-    title.rotation.y = Math.sin(t * 1.4) * 0.14;
-    pip.root.position.set(-3.1, 2.9, 0.3);
-    world.moon.position.set(17, 14, -26);
-    world.sun.position.set(17, 13, -26);
+    const pop = shot === 'intro' ? backOut(st / 0.85) : 1;
+    title.position.set(0, 6.25 + Math.sin(t * 2) * 0.08, 0.4);
+    title.scale.setScalar(1.08 * Math.max(0.01, pop));
+    title.rotation.y = Math.sin(t * 1.3) * 0.1;
+    pip.root.position.set(-3.15, 3.05, 0.25);
+    world.moon.position.set(14.5, 14.5, -25);
+    world.sun.position.set(14.5, 14.0, -25);
     if (shot === 'outro') {
-      p.left = [2.25 - Math.sin(t * 9) * 0.12, 0.15, 0.45 - Math.sin(t * 9) * 0.5];
-      p.mouth = open || 0.6;
+      p.left = [2.25 - Math.sin(t * 9) * 0.12, 0.15, 0.45 - Math.sin(t * 9) * 0.45];
+      p.mouth = open || 0.58;
     }
   } else if (shot === 'show') {
     p.left = sparkleHands(0);
     p.right = [2.0, 0.2, 0.3];
-    p.look = [0.6, 0];
+    p.look = [0.55, 0];
   } else if (shot === 'close') {
     p.left = wave.slice();
-    p.tilt = sway * 0.16;
-    p.brow = 0.08;
+    p.tilt = sway * 0.14;
+    p.brow = 0.07;
   } else if (shot === 'prop') {
     p.right = [1.55, 0.25, 0.15];
-    p.turn = 0.4;
-    p.look = [0.8, -0.1];
-    p.tilt = -0.08;
+    p.turn = 0.38;
+    p.look = [0.75, -0.1];
+    p.tilt = -0.07;
   } else if (shot === 'twinkle') {
     p.left = sparkleHands(0);
     p.right = sparkleHands(PI);
-    p.nod = -0.14;
-    p.look = [sway * 0.5, 0.8];
-    pipPose.turn = sway * 0.5;
+    p.nod = -0.12;
+    p.look = [sway * 0.45, 0.7];
+    pipPose.turn = sway * 0.45;
   } else if (shot === 'wonder') {
     p.chin = true;
     p.left = [0.3, 0.1, 0.3];
-    p.tilt = 0.18 + sway * 0.04;
-    p.look = [-0.7, 0.75];
-    p.brow = 0.09;
+    p.tilt = 0.16 + sway * 0.04;
+    p.look = [-0.65, 0.65];
+    p.brow = 0.08;
     p.bounce = hop * 0.06;
-    pip.root.position.set(-2.25, 4.0, 0.2);
-    pipPose.turn = 0.35;
+    pip.root.position.set(-2.3, 4.05, 0.2);
+    pipPose.turn = 0.32;
     bun.root.position.set(2.35, 0, 0.2);
     bunPose.bounce = 0;
-    bunPose.tilt = -0.2;
+    bunPose.tilt = -0.18;
   } else if (shot === 'high' || shot === 'diamond') {
     const rise = shot === 'high' ? ease(st / (story.beat * 7)) : 1;
-    const y = lerp(3, 12, rise) + Math.sin(t * 2) * 0.15;
+    const y = lerp(3.2, 12.2, rise) + Math.sin(t * 2) * 0.12;
+    const cloudTopY = y - 0.15;
     world.ride.visible = true;
-    world.ride.position.set(0, y - 0.95, 0);
-    kid.root.position.set(shot === 'diamond' ? -1.5 : -0.4, y - 0.45, 0.5);
-    bun.root.position.set(shot === 'diamond' ? -3.6 : 1.9, y - 0.05, 0.7);
-    bunPose.bounce = hop * 0.2;
-    pip.root.position.set(shot === 'diamond' ? 4.6 : -3.3, y + (shot === 'diamond' ? 1.2 : 2.6), 0);
+    world.ride.position.set(0, y - 0.9, 0);
+    // BOTH Melo and Bun stand solidly ON TOP of the wide cloud — zero floating, zero hand clipping!
+    if (shot === 'diamond') {
+      kid.root.position.set(-0.55, cloudTopY, 0.45);
+      bun.root.position.set(-2.95, cloudTopY + 0.05, 0.52);
+      bun.root.rotation.y = 0.22;
+      pip.root.position.set(4.5, y + 1.25, 0.2);
+    } else {
+      kid.root.position.set(-0.85, cloudTopY, 0.45);
+      bun.root.position.set(1.95, cloudTopY + 0.05, 0.52);
+      bun.root.rotation.y = -0.22;
+      pip.root.position.set(-3.4, y + 2.6, 0.1);
+    }
+    bunPose.bounce = hop * 0.18;
     p.bounce = hop * 0.1;
     if (shot === 'high') {
-      p.left = [2.5 + sway * 0.2, 0.2, 0.2];
-      p.right = [2.5 - sway * 0.2, 0.2, 0.2];
-      p.mouth = open || 0.5;
-      world.moon.position.set(9, 18, -18);
+      p.left = [2.45 + sway * 0.18, 0.2, 0.2];
+      p.right = [2.45 - sway * 0.18, 0.2, 0.2];
+      p.mouth = open || 0.48;
+      world.moon.position.set(9.5, 18.5, -20);
     } else {
-      p.right = [2.05, 0.1, 0.05];
-      p.left = [0.7, 0.3, 0.7];
-      p.turn = 0.3;
-      p.tilt = -0.1;
-      p.look = [0.8, 0.6];
-      p.brow = 0.09;
-      pipPose.turn = -0.4;
+      p.right = [2.05, 0.1, 0.08];
+      p.left = [0.72, 0.25, 0.55];
+      p.turn = 0.25;
+      p.tilt = -0.08;
+      p.look = [0.75, 0.55];
+      p.brow = 0.08;
+      pipPose.turn = -0.35;
       world.diamond.visible = true;
-      world.diamond.position.set(2.1, y + 4.0 + Math.sin(t * 2.4) * 0.2, -0.3);
-      world.diamond.scale.setScalar(0.78 * backOut(st / 0.7) + 0.001);
-      world.moon.position.set(-12, 19, -20);
+      world.diamond.position.set(2.85, y + 3.85 + Math.sin(t * 2.4) * 0.18, -0.3);
+      world.diamond.scale.setScalar(0.8 * backOut(st / 0.7) + 0.001);
+      world.moon.position.set(-10.5, 19.2, -22);
     }
   } else if (shot === 'dance') {
     const flip = Math.floor(t / beat) % 2;
-    p.left = flip ? [2.5, 0.2, 0.3] : [1.1, 0.4, 1.3];
-    p.right = flip ? [1.1, 0.4, 1.3] : [2.5, 0.2, 0.3];
-    p.bounce = hop * 0.42;
-    p.sway = sway * 0.14;
-    p.step = flip ? [0.18 * hop, 0] : [0, 0.18 * hop];
-    kid.root.rotation.y = sway * 0.3;
-    pip.root.position.set(-3.2 + Math.sin(t * 2) * 0.3, 4.2, -0.4);
-    if (storyProp) bunPose.turn = 0;
-    pipPose.turn = Math.sin(t * PI / beat) * 0.5;
-    bunPose.bounce = hop * 0.85;
+    p.left = flip ? [2.45, 0.2, 0.3] : [1.1, 0.4, 1.2];
+    p.right = flip ? [1.1, 0.4, 1.2] : [2.45, 0.2, 0.3];
+    p.bounce = hop * 0.38;
+    p.sway = sway * 0.12;
+    p.step = flip ? [0.16 * hop, 0] : [0, 0.16 * hop];
+    kid.root.rotation.y = sway * 0.28;
+    pip.root.position.set(-3.2 + Math.sin(t * 2) * 0.28, 4.2, -0.35);
+    pipPose.turn = Math.sin(t * PI / beat) * 0.45;
+    bunPose.bounce = hop * 0.72;
   } else {
     p.left = sparkleHands(0);
     p.right = sparkleHands(PI);
-    pip.root.position.set(-2.3, 3.7, 0.5);
-    if (!storyProp) bun.root.position.set(2.2, 0, 0.7);
-    world.moon.position.set(7.5, 10.5, -20);
+    pip.root.position.set(-2.35, 3.8, 0.45);
+    if (!hasSideProp && story.theme !== 'day') bun.root.position.set(2.3, 0, 0.55);
+    world.moon.position.set(8.2, 11.2, -22);
   }
-  // the prop may move the cast, e.g. into the boat
+
   prop.tick({ t, beat, hop, sway, line, st, u: line < 0 ? 0 : u, kid, bun, pose: p });
   kid.apply(p);
   pip.apply(pipPose);
   bun.apply(bunPose);
   confetti.children.forEach(c => {
     const [x, y, z, phase0, speed] = c.userData;
-    c.position.set(x + Math.sin(t * 2 + phase0), 10.5 - ((y + t * speed * 1.6) % 11), z);
-    c.rotation.set(t * 2 + phase0, t * speed, phase0);
+    c.position.set(x + Math.sin(t * 1.8 + phase0) * 0.5, 11.2 - ((y + t * speed * 1.45) % 12), z);
+    c.rotation.set(t * 1.8 + phase0, t * speed, phase0);
   });
 }
 
-/** Camera per shot: [from, to, lookFrom, lookTo]. */
 function aim(shot, st, u) {
   const y = kid.root.position.y;
-  const at = prop.focus;
+  const at = prop.focus || [0, 2.5, 0];
   const k = ease(u);
+  // Slightly wider, well-composed framing so FULL bodies + feet sit cleanly above compact caption bar!
   const moves = {
-    intro: [[-3, 5.5, 22], [0, 4.1, 16.4], [0, 3.4, 0], [0, 3.55, 0]],
-    twinkle: [[-4.5, 2.0, 14.5], [1.5, 2.3, 13.5], [0, 3.3, 0], [0, 3.5, 0]],
-    wonder: [[2.2, 3.7, 10.6], [0.6, 3.5, 9.0], [0, 2.8, 0], [0, 2.85, 0]],
-    high: [[5, y + 8, 18], [-2, y + 3.4, 15], [0, y + 0.9, 0], [0, y + 1.3, 0]],
-    diamond: [[-3, y + 1.2, 16.5], [2.5, y + 2.4, 15], [0.4, y + 1.9, 0], [0.5, y + 2.2, 0]],
-    dance: [[-7.5, 4.6, 12.5], [7, 3.6, 12.5], [0, 2.3, 0], [0, 2.4, 0]],
-    finale: [[0.5, 3.2, 10.8], [-0.8, 3.9, 14.5], [0, 2.7, 0], [0, 3.0, 0]],
-    outro: [[0, 4.1, 16.4], [2.5, 4.8, 19], [0, 3.55, 0], [0, 3.4, 0]],
-    show: [[-4, 3.2, 16], [2, 3.4, 15], [0.4, 2.4, 0], [0.5, 2.5, 0]],
-    close: [[-1.6, 3.6, 10.5], [1.2, 3.3, 9.4], [0, 2.9, 0], [0, 2.9, 0]],
-    prop: [[at[0] + 3.5, at[1] + 1.6, 12], [at[0] - 0.5, at[1] + 1, 11], [at[0] * 0.6, at[1], 0], [at[0] * 0.65, at[1], 0]],
-  }[shot];
+    intro:   [[-2.8, 5.2, 23.0], [0, 4.2, 17.8], [0, 3.1, 0], [0, 3.3, 0]],
+    twinkle: [[-4.2, 2.6, 16.5], [1.4, 2.9, 15.2], [0, 2.9, 0], [0, 3.1, 0]],
+    wonder:  [[2.0, 3.6, 12.2], [0.6, 3.4, 10.6], [0, 2.75, 0], [0, 2.8, 0]],
+    high:    [[4.6, y + 7.2, 19.5], [-1.8, y + 3.4, 16.8], [0, y + 1.0, 0], [0, y + 1.3, 0]],
+    diamond: [[-2.8, y + 1.8, 18.2], [2.2, y + 2.6, 16.6], [0.3, y + 1.8, 0], [0.4, y + 2.0, 0]],
+    dance:   [[-6.8, 4.4, 14.5], [6.4, 3.6, 14.5], [0, 2.2, 0], [0, 2.35, 0]],
+    finale:  [[0.5, 3.1, 13.5], [-0.8, 3.8, 16.4], [0, 2.55, 0], [0, 2.85, 0]],
+    outro:   [[0, 4.2, 17.8], [2.4, 4.9, 20.5], [0, 3.3, 0], [0, 3.15, 0]],
+    show:    [[-3.8, 3.2, 17.2], [1.8, 3.4, 16.0], [0.4, 2.25, 0], [0.5, 2.35, 0]],
+    close:   [[-1.5, 3.6, 12.0], [1.1, 3.3, 10.8], [0, 2.75, 0], [0, 2.8, 0]],
+    prop:    [[at[0] + 3.8, at[1] + 1.7, 13.5], [at[0] - 0.5, at[1] + 1.1, 12.2], [at[0] * 0.58, at[1], 0], [at[0] * 0.62, at[1], 0]],
+  }[shot] || [[-3.8, 3.2, 17.2], [1.8, 3.4, 16.0], [0.4, 2.25, 0], [0.5, 2.35, 0]];
   const [a, b, c, d] = moves.map(v => V(...v));
   camera.position.lerpVectors(a, b, k);
-  camera.position.y += Math.sin(st * 1.3) * 0.05;
+  camera.position.y += Math.sin(st * 1.2) * 0.04;
   const target = c.lerp(d, k);
   camera.lookAt(target);
   return target;
 }
 
-function outlined(text, x, y, size, fill, stroke = '#3b1a6e', width = 10) {
-  ctx.font = `800 ${size}px Baloo`;
-  ctx.lineWidth = width;
+function outlined(text, x, y, size, fill, stroke = '#2a1258', width = 8) {
+  ctx.font = `800 ${size * S}px Baloo`;
+  ctx.lineWidth = width * S;
   ctx.strokeStyle = stroke;
-  ctx.strokeText(text, x, y);
+  ctx.strokeText(text, x * S, y * S);
   ctx.fillStyle = fill;
-  ctx.fillText(text, x, y);
+  ctx.fillText(text, x * S, y * S);
 }
 
-function pill(x, y, w, h) {
+/** Sleek translucent frosted pill bar — compact so full characters & shoes shine cleanly! */
+function sleekPill(x, y, w, h, border = '#ffca3a') {
+  ctx.save();
+  ctx.shadowColor = 'rgba(20, 12, 54, 0.28)';
+  ctx.shadowBlur = 16 * S;
+  ctx.shadowOffsetY = 5 * S;
   ctx.beginPath();
-  ctx.roundRect(x, y, w, h, h / 2);
-  ctx.fillStyle = 'rgba(255,251,240,.95)';
+  ctx.roundRect(x * S, y * S, w * S, h * S, (h / 2) * S);
+  ctx.fillStyle = 'rgba(255, 252, 244, 0.90)';
   ctx.fill();
-  ctx.lineWidth = 8;
-  ctx.strokeStyle = '#ffb020';
+  ctx.restore();
+  ctx.beginPath();
+  ctx.roundRect(x * S, y * S, w * S, h * S, (h / 2) * S);
+  ctx.lineWidth = 4.5 * S;
+  ctx.strokeStyle = border;
   ctx.stroke();
 }
 
 function lyrics(line, t) {
   const words = story.timeline[line];
-  let size = 66;
-  const gap = 20;
-  const width = () => words.reduce((n, w) => n + ctx.measureText(w[0]).width, 0) + gap * (words.length - 1);
-  for (;;) {
-    ctx.font = `800 ${size}px Baloo`;
-    if (width() < W - 220) break;
+  let size = 46;
+  const gap = 15;
+  const measure = () => {
+    ctx.font = `800 ${size * S}px Baloo`;
+    return words.reduce((n, w) => n + ctx.measureText(w[0]).width / S, 0) + gap * (words.length - 1);
+  };
+  let total = measure();
+  while (total > 1060 && size > 26) {
     size -= 2;
+    total = measure();
   }
-  const total = width();
-  pill((W - total) / 2 - 55, 598, total + 110, 100);
-  let x = (W - total) / 2;
+  const barH = 68;
+  const barY = 636;
+  sleekPill((1280 - total) / 2 - 42, barY, total + 84, barH, '#ffca3a');
+  let x = (1280 - total) / 2;
   const now = wordAt(line, t);
   ctx.textAlign = 'left';
   words.forEach(([text, start, end], i) => {
-    ctx.font = `800 ${size}px Baloo`;
+    ctx.font = `800 ${size * S}px Baloo`;
     const active = i === now && t >= start && t < end;
-    const lift = active ? 12 * Math.sin(PI * clamp((t - start) / (end - start))) : 0;
-    outlined(text, x, 652 - lift, size, active ? '#ff2e7e' : t >= end ? '#7b45e0' : '#4a4a78', '#ffffff', 6);
-    x += ctx.measureText(text).width + gap;
+    const lift = active ? 9 * Math.sin(PI * clamp((t - start) / Math.max(0.01, end - start))) : 0;
+    outlined(text, x, barY + barH / 2 + 2 - lift, size, active ? '#ff2a78' : t >= end ? '#6a3ad8' : '#3d396a', '#ffffff', 5);
+    x += ctx.measureText(text).width / S + gap;
   });
   ctx.textAlign = 'center';
 }
 
 window.renderFrame = f => {
   const t = f / FPS;
-  const { beat, total } = story;
-  const { starts } = story;
+  const { beat, total, starts } = story;
   const count = story.timeline.length;
   const line = starts.filter(s => t >= s).length - 1;
   const shot = line < 0 ? 'intro' : line >= count ? 'outro' : story.shots[line % story.shots.length];
   const start = line < 0 ? 0 : starts[line];
   const end = line < 0 ? starts[0] : line >= count ? total : starts[line + 1];
-  const st = t - start, u = clamp(st / (end - start));
+  const st = t - start, u = clamp(st / Math.max(0.01, end - start));
 
   const party = shot === 'intro' || shot === 'outro';
   const sky = SKIES[party ? 'party' : story.theme];
-  world.setDay(story.theme === 'day');
+  world.setDay(story.theme === 'day', party);
   world.sky.uniforms.top.value.set(sky.top);
   world.sky.uniforms.mid.value.set(sky.mid);
   world.sky.uniforms.low.value.set(sky.low);
   hemi.color.set(sky.hemi);
   hemi.groundColor.set(sky.ground);
   key.color.set(sky.key);
-  scene.fog = new THREE.Fog(sky.low, 45, 150);
+  scene.fog = new THREE.Fog(sky.low, 48, 155);
 
   world.tick(t, beat);
   perform(t, shot, st, u, line >= count ? count - 1 : line);
   const target = aim(shot, st, u);
   key.target.position.copy(target);
-  key.position.copy(target).add(V(-6, 10, 11));
+  key.position.copy(target).add(V(-7, 11, 12));
   rim.target.position.copy(target);
   rim.position.copy(target).add(V(8, 5, -9));
   renderer.render(scene, camera);
@@ -362,12 +398,13 @@ window.renderFrame = f => {
   ctx.globalCompositeOperation = 'source-over';
   ctx.filter = 'none';
   ctx.drawImage(renderer.domElement, 0, 0);
-  // bloom: a blurred, high-contrast copy added back over the frame
-  const [small, sx] = window.bloom || (window.bloom = canvas(W / 8, H / 8));
-  sx.filter = 'brightness(.52) contrast(3) blur(3px)';
+
+  // Subtle soft glow bloom (resolution-scaled!)
+  const [small, sx] = window.bloom || (window.bloom = canvas(Math.round(W / 8), Math.round(H / 8)));
+  sx.filter = `brightness(.55) contrast(2.6) blur(${Math.max(2, Math.round(3 * S))}px)`;
   sx.drawImage(out, 0, 0, small.width, small.height);
   ctx.globalCompositeOperation = 'lighter';
-  ctx.globalAlpha = 0.14;
+  ctx.globalAlpha = 0.11;
   ctx.drawImage(small, 0, 0, W, H);
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
@@ -377,18 +414,19 @@ window.renderFrame = f => {
   ctx.textBaseline = 'middle';
   if (party) {
     const text = shot === 'outro' ? story.outro : st < (end - start) * 0.55 ? story.intro : story.title;
-    ctx.font = '800 50px Baloo';
-    const w = ctx.measureText(text).width + 90;
-    pill((W - w) / 2, 606, w, 88);
-    outlined(text, W / 2, 652, 50, '#6a2fc0', '#ffffff', 4);
+    ctx.font = `800 ${38 * S}px Baloo`;
+    const w = Math.min(1040, ctx.measureText(text).width / S + 76);
+    sleekPill((1280 - w) / 2, 640, w, 64, '#ffca3a');
+    outlined(text, 640, 673, 38, '#5222b8', '#ffffff', 4);
   } else {
     ctx.textAlign = 'left';
-    outlined(story.brand, 28, 42, 38, '#ffe14d');
+    outlined(story.brand, 26, 38, 32, '#ffe14d', '#2b145c', 7);
     ctx.textAlign = 'center';
     lyrics(line, t);
   }
-  // quick white flash on each cut
-  const flash = line >= 0 ? 0.55 * clamp(1 - st / 0.2) : 0;
+
+  // Smooth subtle transition flash between shots
+  const flash = line >= 0 ? 0.35 * clamp(1 - st / 0.18) : 0;
   if (flash > 0) {
     ctx.fillStyle = `rgba(255,255,255,${flash})`;
     ctx.fillRect(0, 0, W, H);

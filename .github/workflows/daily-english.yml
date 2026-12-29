@@ -2,11 +2,11 @@ name: Daily English rhyme
 
 on:
   schedule:
-    - cron: "0 12 * * *" # 12:00 UTC, 17:30 IST
+    - cron: "30 12 * * *" # 12:30 UTC = 18:00 IST / 07:30 ET / 12:30 GMT (peak global kids slot!)
   workflow_dispatch:
     inputs:
       rhyme:
-        description: Rhyme id from rhymes.json (empty = today's)
+        description: Rhyme id from rhymes.json (empty = 2-day buffer pick)
         type: string
       dry_run:
         description: Render only, do not upload
@@ -15,6 +15,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 concurrency:
   group: english
@@ -40,21 +41,21 @@ jobs:
           pip install -r requirements.txt
           python -m playwright install --with-deps chromium
           ./fetch_models.sh
-      - name: Pick the rhyme
+      - name: Pick the rhyme (2-day buffer ahead)
         env:
           RHYME_INPUT: ${{ inputs.rhyme }}
-        run: echo "RHYME=${RHYME_INPUT:-$(python catalog.py)}" >> "$GITHUB_ENV"
-      - name: Render
-        run: python render3d.py english --rhyme "$RHYME"
+        run: echo "RHYME=${RHYME_INPUT:-$(python catalog.py --buffer-days 2)}" >> "$GITHUB_ENV"
+      - name: Render (4K UHD)
+        run: python render3d.py english --rhyme "$RHYME" --4k
       - uses: actions/upload-artifact@v4
         with:
           name: melopop-english
           path: output/*.mp4
           retention-days: 7
-      - name: Upload to YouTube
+      - name: Upload & schedule on YouTube (2-day buffer)
         if: github.event_name == 'schedule' || !inputs.dry_run
         env:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_TOKEN_MELOPOP_KIDS }}
-        run: python upload.py english --rhyme "$RHYME"
+        run: python upload.py english --rhyme "$RHYME" --buffer-days 2

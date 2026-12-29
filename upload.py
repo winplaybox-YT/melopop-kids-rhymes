@@ -18,13 +18,21 @@ from catalog import daily_id, find, load_config, video_path
 
 TOKEN_URL = "https://oauth2.googleapis.com/token"
 UPLOAD_URL = "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status"
+CREATOR_BROKER_URL = "https://creator-api.winplaybox.in/v1/pipeline/youtube-token"
+CREATOR_AUDIENCE = "creator-api"
 ENV = ("YT_CLIENT_ID", "YT_CLIENT_SECRET", "YT_REFRESH_TOKEN")
 RETRY_STATUS = {500, 502, 503, 504}
 ATTEMPTS = 5
+# Peak viral kids posting slots (UTC): Hindi 11:30 UTC = 17:00 IST (India post-school peak);
+# English 12:30 UTC = 18:00 IST / 07:30 ET / 12:30 GMT (US breakfast + UK lunch + India evening!).
+PEAK_SLOTS_UTC = {"hindi": (11, 30), "english": (12, 30)}
 
 
-def metadata(rhyme, language, channel):
+def metadata(rhyme, language, channel, publish_at=None):
     text = rhyme[language]
+    status = {"privacyStatus": "private", "publishAt": publish_at, "selfDeclaredMadeForKids": True} if publish_at else {
+        "privacyStatus": "public", "selfDeclaredMadeForKids": True
+    }
     body = {
         "snippet": {
             "title": text["video_title"],
@@ -34,7 +42,7 @@ def metadata(rhyme, language, channel):
             "defaultLanguage": channel["language"],
             "defaultAudioLanguage": channel["language"],
         },
-        "status": {"privacyStatus": "public", "selfDeclaredMadeForKids": True},
+        "status": status,
     }
     validate(body)
     return body
@@ -62,7 +70,32 @@ def check(response, what):
     return response
 
 
-def access_token(env, session):
+def creator_broker_token(channel_id, env, session):
+    """Fetch a short-lived YouTube access token from Creator Intelligence via GitHub OIDC (no stored YT secrets!)."""
+    req_url = env.get("ACTIONS_ID_TOKEN_REQUEST_URL")
+    req_tok = env.get("ACTIONS_ID_TOKEN_REQUEST_TOKEN")
+    if not req_url or not req_tok:
+        return None
+    broker_url = env.get("CREATOR_TOKEN_BROKER_URL") or CREATOR_BROKER_URL
+    aud = env.get("CREATOR_OIDC_AUDIENCE") or CREATOR_AUDIENCE
+    oidc_res = check(
+        session.get(f"{req_url}&audience={aud}", timeout=30, headers={"Authorization": f"Bearer {req_tok}"}),
+        "GitHub OIDC token",
+    )
+    jwt = oidc_res.json()["value"]
+    res = check(
+        session.post(broker_url, timeout=60, json={"channel_id": channel_id}, headers={"Authorization": f"Bearer {jwt}"}),
+        "Creator Intelligence token broker",
+    )
+    return res.json()["access_token"]
+
+
+def access_token(env, session, channel_id=None):
+    # Prefer Creator Intelligence OIDC broker when running in GitHub Actions without raw refresh tokens
+    if channel_id and not env.get("YT_REFRESH_TOKEN") and env.get("ACTIONS_ID_TOKEN_REQUEST_URL"):
+        tok = creator_broker_token(channel_id, env, session)
+        if tok:
+            return tok
     response = session.post(TOKEN_URL, timeout=60, data={
         "client_id": env["YT_CLIENT_ID"],
         "client_secret": env["YT_CLIENT_SECRET"],
@@ -77,10 +110,10 @@ def resume_offset(response):
     return int(received.rsplit("-", 1)[1]) + 1 if received else 0
 
 
-def upload(video, body, env, session=requests, sleep=time.sleep):
+def upload(video, body, env, session=requests, sleep=time.sleep, channel_id=None):
     """Resumable upload; returns the created video resource."""
     data = Path(video).read_bytes()
-    auth = {"Authorization": f"Bearer {access_token(env, session)}"}
+    auth = {"Authorization": f"Bearer {access_token(env, session, channel_id=channel_id)}"}
     started = check(session.post(UPLOAD_URL, timeout=60, json=body, headers={
         **auth, "X-Upload-Content-Type": "video/mp4", "X-Upload-Content-Length": str(len(data)),
     }), "starting the upload")
@@ -108,13 +141,13 @@ def upload(video, body, env, session=requests, sleep=time.sleep):
     raise RuntimeError(f"upload did not finish after {ATTEMPTS} attempts")
 
 
-def problems(video, channel):
+def problems(video, channel, scheduled=False):
     """What YouTube changed compared with what was asked for."""
     found = []
     if video["snippet"]["channelId"] != channel["channel_id"]:
         found.append(f"uploaded to channel {video['snippet']['channelId']}, expected {channel['handle']} "
                      f"({channel['channel_id']}): the refresh token belongs to another channel")
-    if video["status"]["privacyStatus"] != "public":
+    if not scheduled and video["status"]["privacyStatus"] != "public":
         found.append(f"video is {video['status']['privacyStatus']}, not public: YouTube locks uploads from "
                      "API projects that have not passed its audit")
     return found
@@ -128,12 +161,24 @@ def main(argv=None):
     group.add_argument("--rhyme", help="rhyme id from rhymes.json")
     group.add_argument("--daily", action="store_true", help="today's rhyme (the default)")
     parser.add_argument("--video", type=Path, help="default: the file render3d.py writes")
+    parser.add_argument("--publish-at", help="ISO UTC timestamp to schedule upload (e.g. 2027-01-03T12:00:00Z)")
+    parser.add_argument("--buffer-days", type=int, default=0, help="schedule N days ahead for rolling buffer uploads")
     parser.add_argument("--dry-run", action="store_true", help="print the metadata, send nothing")
     args = parser.parse_args(argv)
 
-    rhyme = find(args.rhyme or daily_id())
+    from datetime import datetime, timedelta, timezone
+    publish_at = args.publish_at
+    if not publish_at and args.buffer_days > 0:
+        slot_hour, slot_min = PEAK_SLOTS_UTC.get(args.language, (12, 30))
+        target_dt = datetime.now(timezone.utc) + timedelta(days=args.buffer_days)
+        target_dt = target_dt.replace(hour=slot_hour, minute=slot_min, second=0, microsecond=0)
+        publish_at = target_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    rhyme = find(args.rhyme or daily_id(
+        (datetime.now(timezone.utc) + timedelta(days=args.buffer_days)).date() if args.buffer_days > 0 else None
+    ))
     channel = config["languages"][args.language]["youtube"]
-    body = metadata(rhyme, args.language, channel)
+    body = metadata(rhyme, args.language, channel, publish_at=publish_at)
     video = args.video or video_path(rhyme["id"], args.language)
 
     if args.video or not args.dry_run:
@@ -144,13 +189,15 @@ def main(argv=None):
         print(f"video: {video} ({'found' if video.is_file() else 'not rendered'})")
         print(json.dumps(body, ensure_ascii=False, indent=2))
         return
-    missing = [name for name in ENV if not os.environ.get(name)]
-    if missing:
-        parser.error(f"missing environment variables: {', '.join(missing)}")
+    use_broker = bool(os.environ.get("ACTIONS_ID_TOKEN_REQUEST_URL") and not os.environ.get("YT_REFRESH_TOKEN"))
+    if not use_broker:
+        missing = [name for name in ENV if not os.environ.get(name)]
+        if missing:
+            parser.error(f"missing environment variables: {', '.join(missing)} (or run via GitHub Actions with Creator Intelligence OIDC)")
 
-    result = upload(video, body, os.environ)
+    result = upload(video, body, os.environ, channel_id=channel["channel_id"])
     print(f"uploaded https://youtu.be/{result['id']} to {channel['handle']}")
-    found = problems(result, channel)
+    found = problems(result, channel, scheduled=bool(publish_at))
     if found:
         raise SystemExit("\n".join(found))
 

@@ -58,12 +58,14 @@ def prepare(tts, rhyme, language, cfg):
     }
 
 
-def draw(url, story, jobs):
+def draw(url, story, jobs, width=1280, height=720, gpu=False):
     """Render (frame number, path) jobs in one headless browser."""
     with sync_playwright() as p:
-        browser = p.chromium.launch(args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader",
-                                          "--ignore-gpu-blocklist"])
-        page = browser.new_page()
+        args = ["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"] if gpu else [
+            "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"
+        ]
+        browser = p.chromium.launch(args=args)
+        page = browser.new_page(viewport={"width": width, "height": height})
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.on("console", lambda m: m.type == "error" and errors.append(m.text))
@@ -80,13 +82,13 @@ def draw(url, story, jobs):
             browser.close()
 
 
-def render(url, language, story, workers):
+def render(url, language, story, workers, width=1280, height=720, gpu=False, upscale_8k=False):
     name = f"{story['rhyme']}-{language}"
     frames = WORK / f"frames-{name}"
     shutil.rmtree(frames, ignore_errors=True)
     frames.mkdir()
     jobs = [(f, frames / f"{f:05d}.jpg") for f in range(story["frames"])]
-    procs = [Process(target=draw, args=(url, story, jobs[i::workers])) for i in range(workers)]
+    procs = [Process(target=draw, args=(url, story, jobs[i::workers], width, height, gpu)) for i in range(workers)]
     for proc in procs:
         proc.start()
     for proc in procs:
@@ -94,11 +96,15 @@ def render(url, language, story, workers):
     if any(proc.exitcode for proc in procs):
         raise RuntimeError(f"a render worker failed for {language}")
     target = video_path(story["rhyme"], language)
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS), "-i", str(frames / "%05d.jpg"),
-                    "-i", str(WORK / f"{name}.wav"), "-c:v", "libx264", "-preset", "medium", "-crf", "20",
-                    "-pix_fmt", "yuv420p", "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-ar", "48000",
-                    "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", str(target)],
-                   check=True)
+    crf = "18" if width >= 2560 else "20"
+    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS), "-i", str(frames / "%05d.jpg"),
+           "-i", str(WORK / f"{name}.wav")]
+    if upscale_8k and (width, height) != (7680, 4320):
+        cmd += ["-vf", "scale=7680:4320:flags=lanczos"]
+    cmd += ["-c:v", "libx264", "-preset", "medium", "-crf", crf,
+            "-pix_fmt", "yuv420p", "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-ar", "48000",
+            "-c:a", "aac", "-b:a", "320k", "-shortest", "-movflags", "+faststart", str(target)]
+    subprocess.run(cmd, check=True)
     shutil.rmtree(frames)
     print(target)
 
@@ -113,7 +119,14 @@ def main():
     group.add_argument("--list", action="store_true", help="list the rhymes and exit")
     parser.add_argument("--stills", help="comma separated seconds; writes work3d/stills-<rhyme>-<language>.jpg only")
     parser.add_argument("--workers", type=int, default=min(4, os.cpu_count()))
+    parser.add_argument("--4k", dest="uhd4k", action="store_true", help="render native 3840x2160 4K UHD")
+    parser.add_argument("--8k", dest="uhd8k", action="store_true", help="export 7680x4320 8K (Lanczos upscale from 4K)")
+    parser.add_argument("--width", type=int, default=1280)
+    parser.add_argument("--height", type=int, default=720)
+    parser.add_argument("--gpu", action="store_true", help="use hardware GPU (D3D11) instead of SwiftShader")
     args = parser.parse_args()
+    if args.uhd4k or args.uhd8k:
+        args.width, args.height = 3840, 2160
     if args.list:
         today = daily_id()
         for day, rhyme in enumerate(load_rhymes(), 1):
@@ -130,7 +143,7 @@ def main():
 
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Handler, directory=str(ROOT)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    url = f"http://127.0.0.1:{server.server_port}/web3d/index.html"
+    url = f"http://127.0.0.1:{server.server_port}/web3d/index.html?w={args.width}&h={args.height}"
 
     tts = Kokoro(str(MODELS / "kokoro-v1.0.onnx"), str(MODELS / "voices-v1.0.bin"))
     for language in languages:
@@ -138,15 +151,15 @@ def main():
         if args.stills:
             times = [float(x) for x in args.stills.split(",")]
             jobs = [(min(int(t * FPS), story["frames"] - 1), WORK / f"still-{i}.jpg") for i, t in enumerate(times)]
-            draw(url, story, jobs)
+            draw(url, story, jobs, args.width, args.height, args.gpu)
             sheet = Image.new("RGB", (1280, 360 * ((len(jobs) + 1) // 2)))
             for i, (_, path) in enumerate(jobs):
                 sheet.paste(Image.open(path).resize((640, 360)), (i % 2 * 640, i // 2 * 360))
             target = WORK / f"stills-{rhyme['id']}-{language}.jpg"
-            sheet.save(target, quality=90)
+            sheet.save(target, quality=92)
             print(target)
         else:
-            render(url, language, story, args.workers)
+            render(url, language, story, args.workers, args.width, args.height, args.gpu, args.uhd8k)
 
 
 if __name__ == "__main__":
