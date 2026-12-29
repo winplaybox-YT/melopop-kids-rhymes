@@ -1,0 +1,60 @@
+name: Daily English rhyme
+
+on:
+  schedule:
+    - cron: "0 12 * * *" # 12:00 UTC, 17:30 IST
+  workflow_dispatch:
+    inputs:
+      rhyme:
+        description: Rhyme id from rhymes.json (empty = today's)
+        type: string
+      dry_run:
+        description: Render only, do not upload
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: english
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/cache@v4
+        with:
+          path: assets/models
+          key: kokoro-${{ hashFiles('assets/models.sha256') }}
+      - name: Install
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
+          ./fetch_models.sh
+      - name: Pick the rhyme
+        env:
+          RHYME_INPUT: ${{ inputs.rhyme }}
+        run: echo "RHYME=${RHYME_INPUT:-$(python catalog.py)}" >> "$GITHUB_ENV"
+      - name: Render
+        run: python render3d.py english --rhyme "$RHYME"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: melopop-english
+          path: output/*.mp4
+          retention-days: 7
+      - name: Upload to YouTube
+        if: github.event_name == 'schedule' || !inputs.dry_run
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_TOKEN_MELOPOP_KIDS }}
+        run: python upload.py english --rhyme "$RHYME"

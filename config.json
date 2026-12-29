@@ -1,0 +1,24 @@
+{
+  "languages": {
+    "english": {
+      "brand": "MeloPop Kids",
+      "brand_spoken": "Melo Pop Kids",
+      "voice": "af_heart",
+      "vocal_style": "sung",
+      "lang": "en-us",
+      "intro": "Welcome to {brand}!",
+      "outro": "Bye bye, from {brand}!",
+      "youtube": {"handle": "@MeloPopKidsRhymes", "channel_id": "UChNJQSmng8VM6HxH-cWgYrQ", "language": "en", "category_id": "10"}
+    },
+    "hindi": {
+      "brand": "MeloPop Hindi",
+      "brand_spoken": "मेलो पॉप हिंदी",
+      "voice": "hf_alpha",
+      "vocal_style": "spoken",
+      "lang": "hi",
+      "intro": "{brand} में आपका स्वागत है!",
+      "outro": "फिर मिलेंगे, {brand} पर!",
+      "youtube": {"handle": "@MeloPopHindiRhymes", "channel_id": "UC27Q_0KG-X-sMen6TwcTaNg", "language": "hi", "category_id": "10"}
+    }
+  }
+}

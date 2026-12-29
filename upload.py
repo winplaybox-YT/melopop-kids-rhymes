@@ -1,0 +1,159 @@
+"""Upload a rendered rhyme to its YouTube channel as a public, Made for Kids video.
+
+python3 upload.py english [--rhyme ID | --daily] [--video FILE] [--dry-run]
+
+Needs YT_CLIENT_ID, YT_CLIENT_SECRET and YT_REFRESH_TOKEN (not for --dry-run).
+The refresh token decides which channel receives the video.
+"""
+
+import argparse
+import json
+import os
+import time
+from pathlib import Path
+
+import requests
+
+from catalog import daily_id, find, load_config, video_path
+
+TOKEN_URL = "https://oauth2.googleapis.com/token"
+UPLOAD_URL = "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status"
+ENV = ("YT_CLIENT_ID", "YT_CLIENT_SECRET", "YT_REFRESH_TOKEN")
+RETRY_STATUS = {500, 502, 503, 504}
+ATTEMPTS = 5
+
+
+def metadata(rhyme, language, channel):
+    text = rhyme[language]
+    body = {
+        "snippet": {
+            "title": text["video_title"],
+            "description": text["description"],
+            "tags": text["tags"],
+            "categoryId": channel["category_id"],
+            "defaultLanguage": channel["language"],
+            "defaultAudioLanguage": channel["language"],
+        },
+        "status": {"privacyStatus": "public", "selfDeclaredMadeForKids": True},
+    }
+    validate(body)
+    return body
+
+
+def validate(body):
+    """YouTube's limits on the text fields."""
+    snippet = body["snippet"]
+    title, description = snippet["title"], snippet["description"]
+    # a tag with a space counts as quoted
+    tag_chars = sum(len(t) + 2 * (" " in t) for t in snippet["tags"]) + len(snippet["tags"]) - 1
+    if not 0 < len(title) <= 100:
+        raise ValueError(f"title must be 1-100 characters: {title!r}")
+    if len(description.encode()) > 5000:
+        raise ValueError("description is over 5000 bytes")
+    if set("<>") & set(title + description):
+        raise ValueError("title and description cannot contain < or >")
+    if tag_chars > 500:
+        raise ValueError(f"tags are over 500 characters for {title!r}")
+
+
+def check(response, what):
+    if not response.ok:
+        raise RuntimeError(f"{what} failed with HTTP {response.status_code}: {response.text[:500]}")
+    return response
+
+
+def access_token(env, session):
+    response = session.post(TOKEN_URL, timeout=60, data={
+        "client_id": env["YT_CLIENT_ID"],
+        "client_secret": env["YT_CLIENT_SECRET"],
+        "refresh_token": env["YT_REFRESH_TOKEN"],
+        "grant_type": "refresh_token",
+    })
+    return check(response, "token refresh").json()["access_token"]
+
+
+def resume_offset(response):
+    received = response.headers.get("Range")
+    return int(received.rsplit("-", 1)[1]) + 1 if received else 0
+
+
+def upload(video, body, env, session=requests, sleep=time.sleep):
+    """Resumable upload; returns the created video resource."""
+    data = Path(video).read_bytes()
+    auth = {"Authorization": f"Bearer {access_token(env, session)}"}
+    started = check(session.post(UPLOAD_URL, timeout=60, json=body, headers={
+        **auth, "X-Upload-Content-Type": "video/mp4", "X-Upload-Content-Length": str(len(data)),
+    }), "starting the upload")
+    url = started.headers["Location"]
+    offset = 0
+    for attempt in range(ATTEMPTS):
+        headers = {**auth, "Content-Type": "video/mp4",
+                   "Content-Range": f"bytes {offset}-{len(data) - 1}/{len(data)}"}
+        try:
+            response = session.put(url, data=data[offset:], headers=headers, timeout=600)
+        except (requests.ConnectionError, requests.Timeout):
+            response = None
+        if response is not None and response.status_code not in RETRY_STATUS | {308}:
+            return check(response, "upload").json()
+        sleep(2 ** attempt)
+        # ask how much arrived before sending the rest; a finished upload answers with the video
+        try:
+            status = session.put(url, headers={**auth, "Content-Range": f"bytes */{len(data)}"}, timeout=60)
+        except (requests.ConnectionError, requests.Timeout):
+            continue
+        if status.status_code in (200, 201):
+            return status.json()
+        if status.status_code == 308:
+            offset = resume_offset(status)
+    raise RuntimeError(f"upload did not finish after {ATTEMPTS} attempts")
+
+
+def problems(video, channel):
+    """What YouTube changed compared with what was asked for."""
+    found = []
+    if video["snippet"]["channelId"] != channel["channel_id"]:
+        found.append(f"uploaded to channel {video['snippet']['channelId']}, expected {channel['handle']} "
+                     f"({channel['channel_id']}): the refresh token belongs to another channel")
+    if video["status"]["privacyStatus"] != "public":
+        found.append(f"video is {video['status']['privacyStatus']}, not public: YouTube locks uploads from "
+                     "API projects that have not passed its audit")
+    return found
+
+
+def main(argv=None):
+    config = load_config()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("language", choices=config["languages"])
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--rhyme", help="rhyme id from rhymes.json")
+    group.add_argument("--daily", action="store_true", help="today's rhyme (the default)")
+    parser.add_argument("--video", type=Path, help="default: the file render3d.py writes")
+    parser.add_argument("--dry-run", action="store_true", help="print the metadata, send nothing")
+    args = parser.parse_args(argv)
+
+    rhyme = find(args.rhyme or daily_id())
+    channel = config["languages"][args.language]["youtube"]
+    body = metadata(rhyme, args.language, channel)
+    video = args.video or video_path(rhyme["id"], args.language)
+
+    if args.video or not args.dry_run:
+        if not video.is_file():
+            parser.error(f"no such video: {video}")
+    if args.dry_run:
+        print(f"DRY RUN -> {channel['handle']} ({channel['channel_id']})")
+        print(f"video: {video} ({'found' if video.is_file() else 'not rendered'})")
+        print(json.dumps(body, ensure_ascii=False, indent=2))
+        return
+    missing = [name for name in ENV if not os.environ.get(name)]
+    if missing:
+        parser.error(f"missing environment variables: {', '.join(missing)}")
+
+    result = upload(video, body, os.environ)
+    print(f"uploaded https://youtu.be/{result['id']} to {channel['handle']}")
+    found = problems(result, channel)
+    if found:
+        raise SystemExit("\n".join(found))
+
+
+if __name__ == "__main__":
+    main()

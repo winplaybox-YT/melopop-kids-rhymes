@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+work3d/
+output/
+assets/models/
+assets/model-files-v1.1/
+skill-ref/
+.env

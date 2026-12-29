@@ -1,0 +1,153 @@
+"""Render a rhyme from rhymes.json: audio from audio.py, visuals from web3d/ (three.js).
+
+python3 render3d.py [english hindi] [--rhyme ID | --daily] [--stills 2,6,11] [--workers 4]
+python3 render3d.py --list
+"""
+
+import argparse
+import base64
+import functools
+import http.server
+import os
+import shutil
+import subprocess
+import threading
+from multiprocessing import Process
+
+import numpy as np
+import soundfile as sf
+from kokoro_onnx import Kokoro
+from PIL import Image
+from playwright.sync_api import sync_playwright
+
+from audio import FPS, SR, build_audio
+from catalog import ROOT, daily_id, find, load_config, load_rhymes, video_path
+
+WORK = ROOT / "work3d"
+OUT = ROOT / "output"
+MODELS = ROOT / "assets/models"
+
+
+class Handler(http.server.SimpleHTTPRequestHandler):
+    extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, ".js": "text/javascript"}
+
+    def log_message(self, *args):
+        pass
+
+
+def prepare(tts, rhyme, language, cfg):
+    mix, voice, timeline, _, total, beat, starts = build_audio(tts, rhyme, language, cfg)
+    step = SR // FPS
+    env = np.array([np.sqrt(np.mean(voice[i * step:(i + 1) * step] ** 2)) for i in range(int(total * FPS))])
+    env = np.clip(env / np.percentile(env[env > 0.01], 90), 0, 1)
+    sf.write(WORK / f"{rhyme['id']}-{language}.wav", mix, SR)
+    return {
+        "brand": cfg["brand"],
+        "intro": cfg["intro"].format(brand=cfg["brand"]),
+        "outro": cfg["outro"].format(brand=cfg["brand"]),
+        "rhyme": rhyme["id"],
+        "title": rhyme[language]["title"],
+        "theme": rhyme["theme"],
+        "shots": rhyme["shots"],
+        "starts": [float(x) for x in starts],
+        "beat": beat,
+        "total": total,
+        "frames": int(total * FPS),
+        "env": env.round(3).tolist(),
+        "timeline": [[(word, float(a), float(b)) for word, a, b in line] for line in timeline],
+    }
+
+
+def draw(url, story, jobs):
+    """Render (frame number, path) jobs in one headless browser."""
+    with sync_playwright() as p:
+        browser = p.chromium.launch(args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader",
+                                          "--ignore-gpu-blocklist"])
+        page = browser.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("console", lambda m: m.type == "error" and errors.append(m.text))
+        page.goto(url)
+        try:
+            page.wait_for_function("window.ready", timeout=60000)
+            page.evaluate("story => init(story)", story)
+            for frame, path in jobs:
+                data = page.evaluate("f => renderFrame(f)", frame)
+                path.write_bytes(base64.b64decode(data.split(",")[1]))
+        finally:
+            if errors:
+                print("PAGE ERRORS", errors[:5])
+            browser.close()
+
+
+def render(url, language, story, workers):
+    name = f"{story['rhyme']}-{language}"
+    frames = WORK / f"frames-{name}"
+    shutil.rmtree(frames, ignore_errors=True)
+    frames.mkdir()
+    jobs = [(f, frames / f"{f:05d}.jpg") for f in range(story["frames"])]
+    procs = [Process(target=draw, args=(url, story, jobs[i::workers])) for i in range(workers)]
+    for proc in procs:
+        proc.start()
+    for proc in procs:
+        proc.join()
+    if any(proc.exitcode for proc in procs):
+        raise RuntimeError(f"a render worker failed for {language}")
+    target = video_path(story["rhyme"], language)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS), "-i", str(frames / "%05d.jpg"),
+                    "-i", str(WORK / f"{name}.wav"), "-c:v", "libx264", "-preset", "medium", "-crf", "20",
+                    "-pix_fmt", "yuv420p", "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-ar", "48000",
+                    "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", str(target)],
+                   check=True)
+    shutil.rmtree(frames)
+    print(target)
+
+
+def main():
+    config = load_config()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("languages", nargs="*", help="english and/or hindi (default: both)")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--rhyme", help="rhyme id from rhymes.json")
+    group.add_argument("--daily", action="store_true", help="today's rhyme (the default)")
+    group.add_argument("--list", action="store_true", help="list the rhymes and exit")
+    parser.add_argument("--stills", help="comma separated seconds; writes work3d/stills-<rhyme>-<language>.jpg only")
+    parser.add_argument("--workers", type=int, default=min(4, os.cpu_count()))
+    args = parser.parse_args()
+    if args.list:
+        today = daily_id()
+        for day, rhyme in enumerate(load_rhymes(), 1):
+            mark = "  <- today" if rhyme["id"] == today else ""
+            print(f"{day}. {rhyme['id']:<15} {rhyme['english']['title']} / {rhyme['hindi']['title']}{mark}")
+        return
+    languages = args.languages or list(config["languages"])
+    unknown = set(languages) - set(config["languages"])
+    if unknown:
+        parser.error(f"unknown language: {', '.join(unknown)}")
+    rhyme = find(args.rhyme or daily_id())
+    WORK.mkdir(exist_ok=True)
+    OUT.mkdir(exist_ok=True)
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Handler, directory=str(ROOT)))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{server.server_port}/web3d/index.html"
+
+    tts = Kokoro(str(MODELS / "kokoro-v1.0.onnx"), str(MODELS / "voices-v1.0.bin"))
+    for language in languages:
+        story = prepare(tts, rhyme, language, config["languages"][language])
+        if args.stills:
+            times = [float(x) for x in args.stills.split(",")]
+            jobs = [(min(int(t * FPS), story["frames"] - 1), WORK / f"still-{i}.jpg") for i, t in enumerate(times)]
+            draw(url, story, jobs)
+            sheet = Image.new("RGB", (1280, 360 * ((len(jobs) + 1) // 2)))
+            for i, (_, path) in enumerate(jobs):
+                sheet.paste(Image.open(path).resize((640, 360)), (i % 2 * 640, i // 2 * 360))
+            target = WORK / f"stills-{rhyme['id']}-{language}.jpg"
+            sheet.save(target, quality=90)
+            print(target)
+        else:
+            render(url, language, story, args.workers)
+
+
+if __name__ == "__main__":
+    main()
