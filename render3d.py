@@ -124,6 +124,8 @@ def main():
     parser.add_argument("--width", type=int, default=1280)
     parser.add_argument("--height", type=int, default=720)
     parser.add_argument("--gpu", action="store_true", help="use hardware GPU (D3D11) instead of SwiftShader")
+    parser.add_argument("--engine", choices=("storybook", "threejs"), default="storybook",
+                        help="storybook = pixel-perfect illustrated 2.5D engine (default); threejs = procedural 3D")
     args = parser.parse_args()
     if args.uhd4k or args.uhd8k:
         args.width, args.height = 3840, 2160
@@ -143,7 +145,8 @@ def main():
 
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Handler, directory=str(ROOT)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    url = f"http://127.0.0.1:{server.server_port}/web3d/index.html?w={args.width}&h={args.height}"
+    page_name = "storybook.html" if args.engine == "storybook" else "index.html"
+    url = f"http://127.0.0.1:{server.server_port}/web3d/{page_name}?w={args.width}&h={args.height}"
 
     tts = Kokoro(str(MODELS / "kokoro-v1.0.onnx"), str(MODELS / "voices-v1.0.bin"))
     for language in languages:
