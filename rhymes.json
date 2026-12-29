@@ -1,9 +1,430 @@
-{"rhymes": [
-{"id": "twinkle", "theme": "night", "tempo_bpm": 112, "repeat": 1, "shots": ["twinkle", "wonder", "high", "diamond", "dance", "finale"], "melody": [[[60, 1], [60, 1], [67, 1], [67, 1], [69, 1], [69, 1], [67, 2]], [[65, 1], [65, 1], [64, 1], [64, 1], [62, 1], [62, 1], [60, 2]], [[67, 1], [67, 1], [65, 1], [65, 1], [64, 1], [64, 1], [62, 2]], [[67, 1], [67, 1], [65, 1], [65, 1], [64, 1], [64, 1], [62, 2]], [[60, 1], [60, 1], [67, 1], [67, 1], [69, 1], [69, 1], [67, 2]], [[65, 1], [65, 1], [64, 1], [64, 1], [62, 1], [62, 1], [60, 2]]], "harmony": ["C C F C", "F C G C", "C F C G", "C F C G", "C C F C", "F C G C"], "english": {"title": "Twinkle Twinkle Little Star", "video_title": "Twinkle Twinkle Little Star | 3D Nursery Rhyme | MeloPop Kids", "description": "Sing along to Twinkle Twinkle Little Star with MeloPop Kids! A colourful 3D nursery rhyme for toddlers and preschoolers.\n\nA rhyme every day.\n\n#NurseryRhymes #KidsSongs #MeloPopKids", "tags": ["Twinkle Twinkle Little Star", "nursery rhymes", "kids songs", "toddler songs", "3D rhymes", "MeloPop Kids"], "lines": [[["Twinkle,", 2], ["twinkle,", 2], ["little", 2], ["star,", 1]], [["How", 1], ["I", 1], ["wonder", 2], ["what", 1], ["you", 1], ["are!", 1]], [["Up", 1], ["above", 2], ["the world", 2], ["so", 1], ["high,", 1]], [["Like", 1], ["a diamond", 3], ["in", 1], ["the sky.", 2]], [["Twinkle,", 2], ["twinkle,", 2], ["little", 2], ["star,", 1]], [["How", 1], ["I", 1], ["wonder", 2], ["what", 1], ["you", 1], ["are!", 1]]]}, "hindi": {"title": "टिम टिम चमके तू तारा", "video_title": "टिम टिम चमके तू तारा | 3D हिंदी बालगीत | MeloPop Hindi", "description": "टिम टिम चमके तू तारा — MeloPop Hindi के साथ गाइए! बच्चों के लिए रंगीन 3D बालगीत।\n\nहर दिन एक नया बालगीत।\n\n#बालगीत #HindiRhymes #MeloPopHindi", "tags": ["टिम टिम चमके तू तारा", "हिंदी बालगीत", "बच्चों के गाने", "hindi rhymes", "hindi balgeet", "kids songs", "MeloPop Hindi"], "lines": [["टिम", "टिम", "चमके", "तू", "तारा,"], ["सोचूँ", "क्या है", "तू", "प्यारा!"], ["ऊपर", "नभ में", "सबसे", "दूर,"], ["जैसे", "हीरा", "चमके", "नूर।"], ["टिम", "टिम", "चमके", "तू", "तारा,"], ["सोचूँ", "क्या है", "तू", "प्यारा!"]]}},
-{"id": "mary-lamb", "theme": "day", "tempo_bpm": 116, "repeat": 2, "shots": ["show", "close", "prop", "dance"], "melody": [[[64, 1], [62, 1], [60, 1], [62, 1], [64, 1], [64, 1], [64, 2]], [[62, 1], [62, 1], [62, 2], [64, 1], [67, 1], [67, 2]], [[64, 1], [62, 1], [60, 1], [62, 1], [64, 1], [64, 1], [64, 1], [64, 1]], [[62, 1], [62, 1], [64, 1], [62, 1], [60, 4]]], "harmony": ["C C C C", "G G C C", "C C C C", "G G C C"], "english": {"title": "Mary Had a Little Lamb", "video_title": "Mary Had a Little Lamb | 3D Nursery Rhyme | MeloPop Kids", "description": "Sing along to Mary Had a Little Lamb with MeloPop Kids! A colourful 3D nursery rhyme for toddlers and preschoolers.\n\nA rhyme every day.\n\n#NurseryRhymes #KidsSongs #MeloPopKids", "tags": ["Mary Had a Little Lamb", "nursery rhymes", "kids songs", "toddler songs", "3D rhymes", "MeloPop Kids"], "lines": [[["Mary", 2], ["had", 1], ["a", 1], ["little", 2], ["lamb,", 1]], [["little", 2], ["lamb,", 1], ["little", 2], ["lamb.", 1]], [["Mary", 2], ["had", 1], ["a", 1], ["little", 2], ["lamb,", 1], ["its", 1]], [["fleece", 1], ["was", 1], ["white", 1], ["as", 1], ["snow.", 1]]]}, "hindi": {"title": "नन्हा मेमना प्यारा", "video_title": "नन्हा मेमना प्यारा | 3D हिंदी बालगीत | MeloPop Hindi", "description": "नन्हा मेमना प्यारा — MeloPop Hindi के साथ गाइए! बच्चों के लिए रंगीन 3D बालगीत।\n\nहर दिन एक नया बालगीत।\n\n#बालगीत #HindiRhymes #MeloPopHindi", "tags": ["नन्हा मेमना प्यारा", "हिंदी बालगीत", "बच्चों के गाने", "hindi rhymes", "hindi balgeet", "kids songs", "MeloPop Hindi"], "lines": [["मीना", "का", "था", "मेमना,"], ["नन्हा", "नन्हा", "मेमना।"], ["नन्हा", "मेमना", "प्यारा", "था,"], ["बर्फ़", "सा", "वो", "गोरा", "था।"]]}},
-{"id": "row-boat", "theme": "day", "tempo_bpm": 76, "repeat": 2, "shots": ["show", "close", "prop", "dance"], "melody": [[[60, 1], [60, 1], [60, 0.6667], [62, 0.3333], [64, 1]], [[64, 0.6667], [62, 0.3333], [64, 0.6667], [65, 0.3333], [67, 2]], [[72, 0.3333], [72, 0.3333], [72, 0.3333], [67, 0.3333], [67, 0.3333], [67, 0.3333], [64, 0.3333], [64, 0.3333], [64, 0.3333], [60, 0.3333], [60, 0.3333], [60, 0.3333]], [[67, 0.6667], [65, 0.3333], [64, 0.6667], [62, 0.3333], [60, 2]]], "harmony": ["C C", "C C", "C C", "G C"], "english": {"title": "Row, Row, Row Your Boat", "video_title": "Row, Row, Row Your Boat | 3D Nursery Rhyme | MeloPop Kids", "description": "Sing along to Row, Row, Row Your Boat with MeloPop Kids! A colourful 3D nursery rhyme for toddlers and preschoolers.\n\nA rhyme every day.\n\n#NurseryRhymes #KidsSongs #MeloPopKids", "tags": ["Row, Row, Row Your Boat", "nursery rhymes", "kids songs", "toddler songs", "3D rhymes", "MeloPop Kids"], "lines": [[["Row,", 1], ["row,", 1], ["row", 1], ["your", 1], ["boat,", 1]], [["gently", 2], ["down", 1], ["the", 1], ["stream.", 1]], [["Merrily,", 3], ["merrily,", 3], ["merrily,", 3], ["merrily,", 3]], [["life", 1], ["is", 1], ["but", 1], ["a", 1], ["dream.", 1]]]}, "hindi": {"title": "नाव चलाओ धीरे धीरे", "video_title": "नाव चलाओ धीरे धीरे | 3D हिंदी बालगीत | MeloPop Hindi", "description": "नाव चलाओ धीरे धीरे — MeloPop Hindi के साथ गाइए! बच्चों के लिए रंगीन 3D बालगीत।\n\nहर दिन एक नया बालगीत।\n\n#बालगीत #HindiRhymes #MeloPopHindi", "tags": ["नाव चलाओ धीरे धीरे", "हिंदी बालगीत", "बच्चों के गाने", "hindi rhymes", "hindi balgeet", "kids songs", "MeloPop Hindi"], "lines": [["नाव", "चलाओ", "धीरे,"], ["नदिया", "के", "तीरे।"], ["हँसते", "गाते,", "हँसते", "गाते,"], ["सपनों", "के", "जज़ीरे।"]]}},
-{"id": "baa-baa", "theme": "day", "tempo_bpm": 108, "repeat": 2, "shots": ["show", "close", "prop", "dance"], "melody": [[[60, 1], [60, 1], [67, 1], [67, 1], [69, 0.5], [71, 0.5], [72, 0.5], [69, 0.5], [67, 2]], [[65, 1], [65, 1], [64, 1], [64, 1], [62, 1], [62, 1], [60, 2]], [[67, 1], [67, 0.5], [67, 0.5], [65, 1], [65, 1], [64, 1], [64, 0.5], [64, 0.5], [62, 2]], [[67, 0.5], [67, 0.5], [67, 0.5], [67, 0.5], [65, 0.5], [65, 0.5], [65, 1], [64, 0.5], [64, 0.5], [62, 0.5], [62, 0.5], [60, 2]]], "harmony": ["C C F C", "F C G C", "C F C G", "C F G C"], "english": {"title": "Baa, Baa, Black Sheep", "video_title": "Baa, Baa, Black Sheep | 3D Nursery Rhyme | MeloPop Kids", "description": "Sing along to Baa, Baa, Black Sheep with MeloPop Kids! A colourful 3D nursery rhyme for toddlers and preschoolers.\n\nA rhyme every day.\n\n#NurseryRhymes #KidsSongs #MeloPopKids", "tags": ["Baa, Baa, Black Sheep", "nursery rhymes", "kids songs", "toddler songs", "3D rhymes", "MeloPop Kids"], "lines": [[["Baa,", 1], ["baa,", 1], ["black", 1], ["sheep,", 1], ["have", 1], ["you", 1], ["any", 2], ["wool?", 1]], [["Yes", 1], ["sir,", 1], ["yes", 1], ["sir,", 1], ["three", 1], ["bags", 1], ["full.", 1]], [["One", 1], ["for", 1], ["the", 1], ["master,", 2], ["one", 1], ["for", 1], ["the", 1], ["dame,", 1]], [["and", 1], ["one", 1], ["for", 1], ["the", 1], ["little", 2], ["boy", 1], ["who", 1], ["lives", 1], ["down", 1], ["the", 1], ["lane.", 1]]]}, "hindi": {"title": "भोली भाली काली भेड़", "video_title": "भोली भाली काली भेड़ | 3D हिंदी बालगीत | MeloPop Hindi", "description": "भोली भाली काली भेड़ — MeloPop Hindi के साथ गाइए! बच्चों के लिए रंगीन 3D बालगीत।\n\nहर दिन एक नया बालगीत।\n\n#बालगीत #HindiRhymes #MeloPopHindi", "tags": ["भोली भाली काली भेड़", "हिंदी बालगीत", "बच्चों के गाने", "hindi rhymes", "hindi balgeet", "kids songs", "MeloPop Hindi"], "lines": [["भोली", "भाली", "काली", "भेड़,", "ऊन", "है", "क्या?"], ["हाँ", "जी", "हाँ", "जी,", "थैले", "तीन", "भरा।"], ["एक", "मालिक", "का,", "एक", "मैडम", "का,"], ["एक", "उस", "बच्चे", "का", "जो", "गली", "में", "रहता।"]]}},
-{"id": "london-bridge", "theme": "day", "tempo_bpm": 108, "repeat": 2, "shots": ["show", "close", "prop", "dance"], "melody": [[[67, 1.5], [69, 0.5], [67, 1], [65, 1], [64, 1], [65, 1], [67, 2]], [[62, 1], [64, 1], [65, 2], [64, 1], [65, 1], [67, 2]], [[67, 1.5], [69, 0.5], [67, 1], [65, 1], [64, 1], [65, 1], [67, 2]], [[62, 2], [67, 2], [64, 1], [60, 3]]], "harmony": ["C C C C", "G C C C", "C C C C", "G G C C"], "english": {"title": "London Bridge Is Falling Down", "video_title": "London Bridge Is Falling Down | 3D Nursery Rhyme | MeloPop Kids", "description": "Sing along to London Bridge Is Falling Down with MeloPop Kids! A colourful 3D nursery rhyme for toddlers and preschoolers.\n\nA rhyme every day.\n\n#NurseryRhymes #KidsSongs #MeloPopKids", "tags": ["London Bridge Is Falling Down", "nursery rhymes", "kids songs", "toddler songs", "3D rhymes", "MeloPop Kids"], "lines": [[["London", 2], ["Bridge", 1], ["is", 1], ["falling", 2], ["down,", 1]], [["falling", 2], ["down,", 1], ["falling", 2], ["down.", 1]], [["London", 2], ["Bridge", 1], ["is", 1], ["falling", 2], ["down,", 1]], [["my", 1], ["fair", 1], ["lady.", 2]]]}, "hindi": {"title": "लंदन ब्रिज गिरता जाए", "video_title": "लंदन ब्रिज गिरता जाए | 3D हिंदी बालगीत | MeloPop Hindi", "description": "लंदन ब्रिज गिरता जाए — MeloPop Hindi के साथ गाइए! बच्चों के लिए रंगीन 3D बालगीत।\n\nहर दिन एक नया बालगीत।\n\n#बालगीत #HindiRhymes #MeloPopHindi", "tags": ["लंदन ब्रिज गिरता जाए", "हिंदी बालगीत", "बच्चों के गाने", "hindi rhymes", "hindi balgeet", "kids songs", "MeloPop Hindi"], "lines": [["लंदन", "ब्रिज", "गिरता", "जाए,"], ["गिरता", "जाए,", "गिरता", "जाए।"], ["लंदन", "ब्रिज", "गिरता", "जाए,"], ["मेरी", "प्यारी", "रानी।"]]}},
-{"id": "humpty-dumpty", "theme": "day", "tempo_bpm": 72, "repeat": 2, "shots": ["show", "prop", "show", "dance"], "melody": [[[64, 0.6667], [67, 0.3333], [65, 0.6667], [69, 0.3333], [67, 0.3333], [69, 0.3333], [71, 0.3333], [72, 1]], [[64, 0.6667], [67, 0.3333], [65, 0.6667], [69, 0.3333], [67, 0.3333], [64, 0.3333], [65, 0.3333], [62, 1]], [[72, 0.3333], [72, 0.3333], [72, 0.3333], [64, 0.6667], [67, 0.3333], [69, 0.3333], [69, 0.3333], [69, 0.3333], [72, 0.6667], [71, 0.3333]], [[67, 0.3333], [67, 0.3333], [65, 0.3333], [65, 0.6667], [64, 0.3333], [64, 0.3333], [62, 0.3333], [62, 0.3333], [62, 0.3333], [60, 0.6667]]], "harmony": ["C C", "C G", "C F", "G C"], "english": {"title": "Humpty Dumpty", "video_title": "Humpty Dumpty | 3D Nursery Rhyme | MeloPop Kids", "description": "Sing along to Humpty Dumpty with MeloPop Kids! A colourful 3D nursery rhyme for toddlers and preschoolers.\n\nA rhyme every day.\n\n#NurseryRhymes #KidsSongs #MeloPopKids", "tags": ["Humpty Dumpty", "nursery rhymes", "kids songs", "toddler songs", "3D rhymes", "MeloPop Kids"], "lines": [[["Humpty", 2], ["Dumpty", 2], ["sat", 1], ["on", 1], ["a", 1], ["wall,", 1]], [["Humpty", 2], ["Dumpty", 2], ["had", 1], ["a", 1], ["great", 1], ["fall.", 1]], [["All", 1], ["the", 1], ["king's", 1], ["horses", 2], ["and", 1], ["all", 1], ["the", 1], ["king's", 1], ["men", 1]], [["couldn't", 2], ["put", 1], ["Humpty", 2], ["together", 3], ["again.", 2]]]}, "hindi": {"title": "हम्प्टी डम्प्टी बैठा दीवार पर", "video_title": "हम्प्टी डम्प्टी बैठा दीवार पर | 3D हिंदी बालगीत | MeloPop Hindi", "description": "हम्प्टी डम्प्टी बैठा दीवार पर — MeloPop Hindi के साथ गाइए! बच्चों के लिए रंगीन 3D बालगीत।\n\nहर दिन एक नया बालगीत।\n\n#बालगीत #HindiRhymes #MeloPopHindi", "tags": ["हम्प्टी डम्प्टी बैठा दीवार पर", "हिंदी बालगीत", "बच्चों के गाने", "hindi rhymes", "hindi balgeet", "kids songs", "MeloPop Hindi"], "lines": [["हम्प्टी", "डम्प्टी", "बैठा", "दीवार", "पर,"], ["हम्प्टी", "डम्प्टी", "गिरा", "धड़ाम!"], ["राजा", "के", "घोड़े,", "राजा", "के", "लोग,"], ["जोड़", "न", "पाए,", "हुए", "नाकाम।"]]}},
-{"id": "old-macdonald", "theme": "day", "tempo_bpm": 116, "repeat": 1, "shots": ["show", "close", "prop", "dance"], "melody": [[[60, 1], [60, 1], [60, 1], [67, 1], [69, 1], [69, 1], [67, 2]], [[64, 1], [64, 1], [62, 1], [62, 1], [60, 4]], [[67, 1], [60, 1], [60, 1], [60, 1], [67, 1], [69, 1], [69, 1], [67, 1]], [[64, 1], [64, 1], [62, 1], [62, 1], [60, 4]], [[67, 0.5], [67, 0.5], [60, 1], [60, 1], [60, 1], [67, 0.5], [67, 0.5], [60, 1], [60, 1], [60, 1]], [[60, 1], [60, 1], [60, 1], [67, 1], [69, 1], [69, 1], [67, 2]], [[64, 1], [64, 1], [62, 1], [62, 1], [60, 4]]], "harmony": ["C C F C", "C G C C", "C C F C", "C G C C", "C C C C", "C C F C", "C G C C"], "english": {"title": "Old MacDonald Had a Farm", "video_title": "Old MacDonald Had a Farm | 3D Nursery Rhyme | MeloPop Kids", "description": "Sing along to Old MacDonald Had a Farm with MeloPop Kids! A colourful 3D nursery rhyme for toddlers and preschoolers.\n\nA rhyme every day.\n\n#NurseryRhymes #KidsSongs #MeloPopKids", "tags": ["Old MacDonald Had a Farm", "nursery rhymes", "kids songs", "toddler songs", "3D rhymes", "MeloPop Kids"], "lines": [[["Old", 1], ["MacDonald", 3], ["had", 1], ["a", 1], ["farm,", 1]], [["E", 1, "Ee"], ["I", 1, "eye,"], ["E", 1, "ee"], ["I", 1, "eye,"], ["O!", 1, "oh!"]], [["And", 1], ["on", 1], ["his", 1], ["farm", 1], ["he", 1], ["had", 1], ["a", 1], ["cow,", 1]], [["E", 1, "Ee"], ["I", 1, "eye,"], ["E", 1, "ee"], ["I", 1, "eye,"], ["O!", 1, "oh!"]], [["With", 1], ["a", 1], ["moo", 1], ["moo", 1], ["here", 1], ["and", 1], ["a", 1], ["moo", 1], ["moo", 1], ["there,", 1]], [["Old", 1], ["MacDonald", 3], ["had", 1], ["a", 1], ["farm,", 1]], [["E", 1, "Ee"], ["I", 1, "eye,"], ["E", 1, "ee"], ["I", 1, "eye,"], ["O!", 1, "oh!"]]]}, "hindi": {"title": "दादाजी का प्यारा खेत", "video_title": "दादाजी का प्यारा खेत | 3D हिंदी बालगीत | MeloPop Hindi", "description": "दादाजी का प्यारा खेत — MeloPop Hindi के साथ गाइए! बच्चों के लिए रंगीन 3D बालगीत।\n\nहर दिन एक नया बालगीत।\n\n#बालगीत #HindiRhymes #MeloPopHindi", "tags": ["दादाजी का प्यारा खेत", "हिंदी बालगीत", "बच्चों के गाने", "hindi rhymes", "hindi balgeet", "kids songs", "MeloPop Hindi"], "lines": [["दादाजी", "का", "प्यारा", "खेत,"], ["ई", "आई", "ई", "आई", "ओ!"], ["खेत", "में", "उनके", "एक", "थी", "गाय,"], ["ई", "आई", "ई", "आई", "ओ!"], ["मू", "मू", "इधर,", "और", "मू", "मू", "उधर,"], ["दादाजी", "का", "प्यारा", "खेत,"], ["ई", "आई", "ई", "आई", "ओ!"]]}}
-]}
+{
+  "rhymes": [
+    {
+      "id": "twinkle",
+      "theme": "night",
+      "tempo_bpm": 112,
+      "repeat": 1,
+      "shots": ["twinkle", "wonder", "high", "diamond", "dance", "finale"],
+      "melody": [
+        [[60, 1], [60, 1], [67, 1], [67, 1], [69, 1], [69, 1], [67, 2]],
+        [[65, 1], [65, 1], [64, 1], [64, 1], [62, 1], [62, 1], [60, 2]],
+        [[67, 1], [67, 1], [65, 1], [65, 1], [64, 1], [64, 1], [62, 2]],
+        [[67, 1], [67, 1], [65, 1], [65, 1], [64, 1], [64, 1], [62, 2]],
+        [[60, 1], [60, 1], [67, 1], [67, 1], [69, 1], [69, 1], [67, 2]],
+        [[65, 1], [65, 1], [64, 1], [64, 1], [62, 1], [62, 1], [60, 2]]
+      ],
+      "harmony": ["C C F C", "F C G C", "C F C G", "C F C G", "C C F C", "F C G C"],
+      "english": {
+        "title": "Twinkle Twinkle Little Star",
+        "video_title": "Twinkle Twinkle Little Star | 3D Nursery Rhyme | MeloPop Kids",
+        "description": "Sing along to Twinkle Twinkle Little Star with MeloPop Kids! A colourful 3D nursery rhyme for toddlers and preschoolers.\n\nA rhyme every day.\n\n#NurseryRhymes #KidsSongs #MeloPopKids",
+        "tags": ["Twinkle Twinkle Little Star", "nursery rhymes", "kids songs", "toddler songs", "3D rhymes", "MeloPop Kids"],
+        "lines": [
+          [["Twinkle,", 2], ["twinkle,", 2], ["little", 2], ["star,", 1]],
+          [["How", 1], ["I", 1], ["wonder", 2], ["what", 1], ["you", 1], ["are!", 1]],
+          [["Up", 1], ["above", 2], ["the world", 2], ["so", 1], ["high,", 1]],
+          [["Like", 1], ["a diamond", 3], ["in", 1], ["the sky.", 2]],
+          [["Twinkle,", 2], ["twinkle,", 2], ["little", 2], ["star,", 1]],
+          [["How", 1], ["I", 1], ["wonder", 2], ["what", 1], ["you", 1], ["are!", 1]]
+        ]
+      },
+      "hindi": {
+        "title": "टिम टिम चमके तू तारा",
+        "video_title": "टिम टिम चमके तू तारा | 3D हिंदी बालगीत | MeloPop Hindi",
+        "description": "टिम टिम चमके तू तारा — MeloPop Hindi के साथ गाइए! बच्चों के लिए रंगीन 3D बालगीत।\n\nहर दिन एक नया बालगीत।\n\n#बालगीत #HindiRhymes #MeloPopHindi",
+        "tags": ["टिम टिम चमके तू तारा", "हिंदी बालगीत", "बच्चों के गाने", "hindi rhymes", "hindi balgeet", "kids songs", "MeloPop Hindi"],
+        "lines": [
+          ["टिम", "टिम", "चमके", "तू", "तारा,"],
+          ["सोचूँ", "क्या है", "तू", "प्यारा!"],
+          ["ऊपर", "नभ में", "सबसे", "दूर,"],
+          ["जैसे", "हीरा", "चमके", "नूर।"],
+          ["टिम", "टिम", "चमके", "तू", "तारा,"],
+          ["सोचूँ", "क्या है", "तू", "प्यारा!"]
+        ]
+      }
+    },
+    {
+      "id": "mary-lamb",
+      "theme": "day",
+      "tempo_bpm": 116,
+      "repeat": 2,
+      "shots": ["show", "close", "prop", "dance"],
+      "melody": [
+        [[64, 1], [62, 1], [60, 1], [62, 1], [64, 1], [64, 1], [64, 2]],
+        [[62, 1], [62, 1], [62, 2], [64, 1], [67, 1], [67, 2]],
+        [[64, 1], [62, 1], [60, 1], [62, 1], [64, 1], [64, 1], [64, 1], [64, 1]],
+        [[62, 1], [62, 1], [64, 1], [62, 1], [60, 4]]
+      ],
+      "harmony": ["C C C C", "G G C C", "C C C C", "G G C C"],
+      "english": {
+        "title": "Mary Had a Little Lamb",
+        "video_title": "Mary Had a Little Lamb | 3D Nursery Rhyme | MeloPop Kids",
+        "description": "Sing along to Mary Had a Little Lamb with MeloPop Kids! A colourful 3D nursery rhyme for toddlers and preschoolers.\n\nA rhyme every day.\n\n#NurseryRhymes #KidsSongs #MeloPopKids",
+        "tags": ["Mary Had a Little Lamb", "nursery rhymes", "kids songs", "toddler songs", "3D rhymes", "MeloPop Kids"],
+        "lines": [
+          [["Mary", 2], ["had", 1], ["a", 1], ["little", 2], ["lamb,", 1]],
+          [["little", 2], ["lamb,", 1], ["little", 2], ["lamb.", 1]],
+          [["Mary", 2], ["had", 1], ["a", 1], ["little", 2], ["lamb,", 1], ["its", 1]],
+          [["fleece", 1], ["was", 1], ["white", 1], ["as", 1], ["snow.", 1]]
+        ]
+      },
+      "hindi": {
+        "title": "नन्हा मेमना प्यारा",
+        "video_title": "नन्हा मेमना प्यारा | 3D हिंदी बालगीत | MeloPop Hindi",
+        "description": "नन्हा मेमना प्यारा — MeloPop Hindi के साथ गाइए! बच्चों के लिए रंगीन 3D बालगीत।\n\nहर दिन एक नया बालगीत।\n\n#बालगीत #HindiRhymes #MeloPopHindi",
+        "tags": ["नन्हा मेमना प्यारा", "हिंदी बालगीत", "बच्चों के गाने", "hindi rhymes", "hindi balgeet", "kids songs", "MeloPop Hindi"],
+        "lines": [
+          ["मीना", "का", "था", "मेमना,"],
+          ["नन्हा", "नन्हा", "मेमना।"],
+          ["नन्हा", "मेमना", "प्यारा", "था,"],
+          ["बर्फ़", "सा", "वो", "गोरा", "था।"]
+        ]
+      }
+    },
+    {
+      "id": "row-boat",
+      "theme": "day",
+      "tempo_bpm": 76,
+      "repeat": 2,
+      "shots": ["show", "close", "prop", "dance"],
+      "melody": [
+        [[60, 1], [60, 1], [60, 0.6667], [62, 0.3333], [64, 1]],
+        [[64, 0.6667], [62, 0.3333], [64, 0.6667], [65, 0.3333], [67, 2]],
+        [
+          [72, 0.3333],
+          [72, 0.3333],
+          [72, 0.3333],
+          [67, 0.3333],
+          [67, 0.3333],
+          [67, 0.3333],
+          [64, 0.3333],
+          [64, 0.3333],
+          [64, 0.3333],
+          [60, 0.3333],
+          [60, 0.3333],
+          [60, 0.3333]
+        ],
+        [[67, 0.6667], [65, 0.3333], [64, 0.6667], [62, 0.3333], [60, 2]]
+      ],
+      "harmony": ["C C", "C C", "C C", "G C"],
+      "english": {
+        "title": "Row, Row, Row Your Boat",
+        "video_title": "Row, Row, Row Your Boat | 3D Nursery Rhyme | MeloPop Kids",
+        "description": "Sing along to Row, Row, Row Your Boat with MeloPop Kids! A colourful 3D nursery rhyme for toddlers and preschoolers.\n\nA rhyme every day.\n\n#NurseryRhymes #KidsSongs #MeloPopKids",
+        "tags": ["Row, Row, Row Your Boat", "nursery rhymes", "kids songs", "toddler songs", "3D rhymes", "MeloPop Kids"],
+        "lines": [
+          [["Row,", 1], ["row,", 1], ["row", 1], ["your", 1], ["boat,", 1]],
+          [["gently", 2], ["down", 1], ["the", 1], ["stream.", 1]],
+          [["Merrily,", 3], ["merrily,", 3], ["merrily,", 3], ["merrily,", 3]],
+          [["life", 1], ["is", 1], ["but", 1], ["a", 1], ["dream.", 1]]
+        ]
+      },
+      "hindi": {
+        "title": "नाव चलाओ धीरे धीरे",
+        "video_title": "नाव चलाओ धीरे धीरे | 3D हिंदी बालगीत | MeloPop Hindi",
+        "description": "नाव चलाओ धीरे धीरे — MeloPop Hindi के साथ गाइए! बच्चों के लिए रंगीन 3D बालगीत।\n\nहर दिन एक नया बालगीत।\n\n#बालगीत #HindiRhymes #MeloPopHindi",
+        "tags": ["नाव चलाओ धीरे धीरे", "हिंदी बालगीत", "बच्चों के गाने", "hindi rhymes", "hindi balgeet", "kids songs", "MeloPop Hindi"],
+        "lines": [
+          ["नाव", "चलाओ", "धीरे,"],
+          ["नदिया", "के", "तीरे।"],
+          ["हँसते", "गाते,", "हँसते", "गाते,"],
+          ["सपनों", "के", "जज़ीरे।"]
+        ]
+      }
+    },
+    {
+      "id": "baa-baa",
+      "theme": "day",
+      "tempo_bpm": 108,
+      "repeat": 2,
+      "shots": ["show", "close", "prop", "dance"],
+      "melody": [
+        [[60, 1], [60, 1], [67, 1], [67, 1], [69, 0.5], [71, 0.5], [72, 0.5], [69, 0.5], [67, 2]],
+        [[65, 1], [65, 1], [64, 1], [64, 1], [62, 1], [62, 1], [60, 2]],
+        [[67, 1], [67, 0.5], [67, 0.5], [65, 1], [65, 1], [64, 1], [64, 0.5], [64, 0.5], [62, 2]],
+        [
+          [67, 0.5],
+          [67, 0.5],
+          [67, 0.5],
+          [67, 0.5],
+          [65, 0.5],
+          [65, 0.5],
+          [65, 1],
+          [64, 0.5],
+          [64, 0.5],
+          [62, 0.5],
+          [62, 0.5],
+          [60, 2]
+        ]
+      ],
+      "harmony": ["C C F C", "F C G C", "C F C G", "C F G C"],
+      "english": {
+        "title": "Baa, Baa, Black Sheep",
+        "video_title": "Baa, Baa, Black Sheep | 3D Nursery Rhyme | MeloPop Kids",
+        "description": "Sing along to Baa, Baa, Black Sheep with MeloPop Kids! A colourful 3D nursery rhyme for toddlers and preschoolers.\n\nA rhyme every day.\n\n#NurseryRhymes #KidsSongs #MeloPopKids",
+        "tags": ["Baa, Baa, Black Sheep", "nursery rhymes", "kids songs", "toddler songs", "3D rhymes", "MeloPop Kids"],
+        "lines": [
+          [
+            ["Baa,", 1],
+            ["baa,", 1],
+            ["black", 1],
+            ["sheep,", 1],
+            ["have", 1],
+            ["you", 1],
+            ["any", 2],
+            ["wool?", 1]
+          ],
+          [
+            ["Yes", 1],
+            ["sir,", 1],
+            ["yes", 1],
+            ["sir,", 1],
+            ["three", 1],
+            ["bags", 1],
+            ["full.", 1]
+          ],
+          [
+            ["One", 1],
+            ["for", 1],
+            ["the", 1],
+            ["master,", 2],
+            ["one", 1],
+            ["for", 1],
+            ["the", 1],
+            ["dame,", 1]
+          ],
+          [
+            ["and", 1],
+            ["one", 1],
+            ["for", 1],
+            ["the", 1],
+            ["little", 2],
+            ["boy", 1],
+            ["who", 1],
+            ["lives", 1],
+            ["down", 1],
+            ["the", 1],
+            ["lane.", 1]
+          ]
+        ]
+      },
+      "hindi": {
+        "title": "भोली भाली काली भेड़",
+        "video_title": "भोली भाली काली भेड़ | 3D हिंदी बालगीत | MeloPop Hindi",
+        "description": "भोली भाली काली भेड़ — MeloPop Hindi के साथ गाइए! बच्चों के लिए रंगीन 3D बालगीत।\n\nहर दिन एक नया बालगीत।\n\n#बालगीत #HindiRhymes #MeloPopHindi",
+        "tags": ["भोली भाली काली भेड़", "हिंदी बालगीत", "बच्चों के गाने", "hindi rhymes", "hindi balgeet", "kids songs", "MeloPop Hindi"],
+        "lines": [
+          ["भोली", "भाली", "काली", "भेड़,", "ऊन", "है", "क्या?"],
+          ["हाँ", "जी", "हाँ", "जी,", "थैले", "तीन", "भरा।"],
+          ["एक", "मालिक", "का,", "एक", "मैडम", "का,"],
+          ["एक", "उस", "बच्चे", "का", "जो", "गली", "में", "रहता।"]
+        ]
+      }
+    },
+    {
+      "id": "london-bridge",
+      "theme": "day",
+      "tempo_bpm": 108,
+      "repeat": 2,
+      "shots": ["show", "close", "prop", "dance"],
+      "melody": [
+        [[67, 1.5], [69, 0.5], [67, 1], [65, 1], [64, 1], [65, 1], [67, 2]],
+        [[62, 1], [64, 1], [65, 2], [64, 1], [65, 1], [67, 2]],
+        [[67, 1.5], [69, 0.5], [67, 1], [65, 1], [64, 1], [65, 1], [67, 2]],
+        [[62, 2], [67, 2], [64, 1], [60, 3]]
+      ],
+      "harmony": ["C C C C", "G C C C", "C C C C", "G G C C"],
+      "english": {
+        "title": "London Bridge Is Falling Down",
+        "video_title": "London Bridge Is Falling Down | 3D Nursery Rhyme | MeloPop Kids",
+        "description": "Sing along to London Bridge Is Falling Down with MeloPop Kids! A colourful 3D nursery rhyme for toddlers and preschoolers.\n\nA rhyme every day.\n\n#NurseryRhymes #KidsSongs #MeloPopKids",
+        "tags": ["London Bridge Is Falling Down", "nursery rhymes", "kids songs", "toddler songs", "3D rhymes", "MeloPop Kids"],
+        "lines": [
+          [["London", 2], ["Bridge", 1], ["is", 1], ["falling", 2], ["down,", 1]],
+          [["falling", 2], ["down,", 1], ["falling", 2], ["down.", 1]],
+          [["London", 2], ["Bridge", 1], ["is", 1], ["falling", 2], ["down,", 1]],
+          [["my", 1], ["fair", 1], ["lady.", 2]]
+        ]
+      },
+      "hindi": {
+        "title": "लंदन ब्रिज गिरता जाए",
+        "video_title": "लंदन ब्रिज गिरता जाए | 3D हिंदी बालगीत | MeloPop Hindi",
+        "description": "लंदन ब्रिज गिरता जाए — MeloPop Hindi के साथ गाइए! बच्चों के लिए रंगीन 3D बालगीत।\n\nहर दिन एक नया बालगीत।\n\n#बालगीत #HindiRhymes #MeloPopHindi",
+        "tags": ["लंदन ब्रिज गिरता जाए", "हिंदी बालगीत", "बच्चों के गाने", "hindi rhymes", "hindi balgeet", "kids songs", "MeloPop Hindi"],
+        "lines": [
+          ["लंदन", "ब्रिज", "गिरता", "जाए,"],
+          ["गिरता", "जाए,", "गिरता", "जाए।"],
+          ["लंदन", "ब्रिज", "गिरता", "जाए,"],
+          ["मेरी", "प्यारी", "रानी।"]
+        ]
+      }
+    },
+    {
+      "id": "humpty-dumpty",
+      "theme": "day",
+      "tempo_bpm": 72,
+      "repeat": 2,
+      "shots": ["show", "prop", "show", "dance"],
+      "melody": [
+        [
+          [64, 0.6667],
+          [67, 0.3333],
+          [65, 0.6667],
+          [69, 0.3333],
+          [67, 0.3333],
+          [69, 0.3333],
+          [71, 0.3333],
+          [72, 1]
+        ],
+        [
+          [64, 0.6667],
+          [67, 0.3333],
+          [65, 0.6667],
+          [69, 0.3333],
+          [67, 0.3333],
+          [64, 0.3333],
+          [65, 0.3333],
+          [62, 1]
+        ],
+        [
+          [72, 0.3333],
+          [72, 0.3333],
+          [72, 0.3333],
+          [64, 0.6667],
+          [67, 0.3333],
+          [69, 0.3333],
+          [69, 0.3333],
+          [69, 0.3333],
+          [72, 0.6667],
+          [71, 0.3333]
+        ],
+        [
+          [67, 0.3333],
+          [67, 0.3333],
+          [65, 0.3333],
+          [65, 0.6667],
+          [64, 0.3333],
+          [64, 0.3333],
+          [62, 0.3333],
+          [62, 0.3333],
+          [62, 0.3333],
+          [60, 0.6667]
+        ]
+      ],
+      "harmony": ["C C", "C G", "C F", "G C"],
+      "english": {
+        "title": "Humpty Dumpty",
+        "video_title": "Humpty Dumpty | 3D Nursery Rhyme | MeloPop Kids",
+        "description": "Sing along to Humpty Dumpty with MeloPop Kids! A colourful 3D nursery rhyme for toddlers and preschoolers.\n\nA rhyme every day.\n\n#NurseryRhymes #KidsSongs #MeloPopKids",
+        "tags": ["Humpty Dumpty", "nursery rhymes", "kids songs", "toddler songs", "3D rhymes", "MeloPop Kids"],
+        "lines": [
+          [["Humpty", 2], ["Dumpty", 2], ["sat", 1], ["on", 1], ["a", 1], ["wall,", 1]],
+          [["Humpty", 2], ["Dumpty", 2], ["had", 1], ["a", 1], ["great", 1], ["fall.", 1]],
+          [
+            ["All", 1],
+            ["the", 1],
+            ["king's", 1],
+            ["horses", 2],
+            ["and", 1],
+            ["all", 1],
+            ["the", 1],
+            ["king's", 1],
+            ["men", 1]
+          ],
+          [["couldn't", 2], ["put", 1], ["Humpty", 2], ["together", 3], ["again.", 2]]
+        ]
+      },
+      "hindi": {
+        "title": "हम्प्टी डम्प्टी बैठा दीवार पर",
+        "video_title": "हम्प्टी डम्प्टी बैठा दीवार पर | 3D हिंदी बालगीत | MeloPop Hindi",
+        "description": "हम्प्टी डम्प्टी बैठा दीवार पर — MeloPop Hindi के साथ गाइए! बच्चों के लिए रंगीन 3D बालगीत।\n\nहर दिन एक नया बालगीत।\n\n#बालगीत #HindiRhymes #MeloPopHindi",
+        "tags": ["हम्प्टी डम्प्टी बैठा दीवार पर", "हिंदी बालगीत", "बच्चों के गाने", "hindi rhymes", "hindi balgeet", "kids songs", "MeloPop Hindi"],
+        "lines": [
+          ["हम्प्टी", "डम्प्टी", "बैठा", "दीवार", "पर,"],
+          ["हम्प्टी", "डम्प्टी", "गिरा", "धड़ाम!"],
+          ["राजा", "के", "घोड़े,", "राजा", "के", "लोग,"],
+          ["जोड़", "न", "पाए,", "हुए", "नाकाम।"]
+        ]
+      }
+    },
+    {
+      "id": "old-macdonald",
+      "theme": "day",
+      "tempo_bpm": 116,
+      "repeat": 1,
+      "shots": ["show", "close", "prop", "dance"],
+      "melody": [
+        [[60, 1], [60, 1], [60, 1], [67, 1], [69, 1], [69, 1], [67, 2]],
+        [[64, 1], [64, 1], [62, 1], [62, 1], [60, 4]],
+        [[67, 1], [60, 1], [60, 1], [60, 1], [67, 1], [69, 1], [69, 1], [67, 1]],
+        [[64, 1], [64, 1], [62, 1], [62, 1], [60, 4]],
+        [
+          [67, 0.5],
+          [67, 0.5],
+          [60, 1],
+          [60, 1],
+          [60, 1],
+          [67, 0.5],
+          [67, 0.5],
+          [60, 1],
+          [60, 1],
+          [60, 1]
+        ],
+        [[60, 1], [60, 1], [60, 1], [67, 1], [69, 1], [69, 1], [67, 2]],
+        [[64, 1], [64, 1], [62, 1], [62, 1], [60, 4]]
+      ],
+      "harmony": ["C C F C", "C G C C", "C C F C", "C G C C", "C C C C", "C C F C", "C G C C"],
+      "english": {
+        "title": "Old MacDonald Had a Farm",
+        "video_title": "Old MacDonald Had a Farm | 3D Nursery Rhyme | MeloPop Kids",
+        "description": "Sing along to Old MacDonald Had a Farm with MeloPop Kids! A colourful 3D nursery rhyme for toddlers and preschoolers.\n\nA rhyme every day.\n\n#NurseryRhymes #KidsSongs #MeloPopKids",
+        "tags": ["Old MacDonald Had a Farm", "nursery rhymes", "kids songs", "toddler songs", "3D rhymes", "MeloPop Kids"],
+        "lines": [
+          [["Old", 1], ["MacDonald", 3], ["had", 1], ["a", 1], ["farm,", 1]],
+          [["E", 1, "Ee"], ["I", 1, "eye,"], ["E", 1, "ee"], ["I", 1, "eye,"], ["O!", 1, "oh!"]],
+          [
+            ["And", 1],
+            ["on", 1],
+            ["his", 1],
+            ["farm", 1],
+            ["he", 1],
+            ["had", 1],
+            ["a", 1],
+            ["cow,", 1]
+          ],
+          [["E", 1, "Ee"], ["I", 1, "eye,"], ["E", 1, "ee"], ["I", 1, "eye,"], ["O!", 1, "oh!"]],
+          [
+            ["With", 1],
+            ["a", 1],
+            ["moo", 1],
+            ["moo", 1],
+            ["here", 1],
+            ["and", 1],
+            ["a", 1],
+            ["moo", 1],
+            ["moo", 1],
+            ["there,", 1]
+          ],
+          [["Old", 1], ["MacDonald", 3], ["had", 1], ["a", 1], ["farm,", 1]],
+          [["E", 1, "Ee"], ["I", 1, "eye,"], ["E", 1, "ee"], ["I", 1, "eye,"], ["O!", 1, "oh!"]]
+        ]
+      },
+      "hindi": {
+        "title": "दादाजी का प्यारा खेत",
+        "video_title": "दादाजी का प्यारा खेत | 3D हिंदी बालगीत | MeloPop Hindi",
+        "description": "दादाजी का प्यारा खेत — MeloPop Hindi के साथ गाइए! बच्चों के लिए रंगीन 3D बालगीत।\n\nहर दिन एक नया बालगीत।\n\n#बालगीत #HindiRhymes #MeloPopHindi",
+        "tags": ["दादाजी का प्यारा खेत", "हिंदी बालगीत", "बच्चों के गाने", "hindi rhymes", "hindi balgeet", "kids songs", "MeloPop Hindi"],
+        "lines": [
+          ["दादाजी", "का", "प्यारा", "खेत,"],
+          ["ई", "आई", "ई", "आई", "ओ!"],
+          ["खेत", "में", "उनके", "एक", "थी", "गाय,"],
+          ["ई", "आई", "ई", "आई", "ओ!"],
+          ["मू", "मू", "इधर,", "और", "मू", "मू", "उधर,"],
+          ["दादाजी", "का", "प्यारा", "खेत,"],
+          ["ई", "आई", "ई", "आई", "ओ!"]
+        ]
+      }
+    }
+  ]
+}
