@@ -2,7 +2,7 @@ name: Daily English rhyme
 
 on:
   schedule:
-    - cron: "30 12 * * *" # 12:30 UTC = 18:00 IST / 07:30 ET / 12:30 GMT (peak global kids slot!)
+    - cron: "30 12 * * *" # 18:00 IST / 07:30 ET
   workflow_dispatch:
     inputs:
       rhyme:
@@ -17,65 +17,12 @@ permissions:
   contents: read
   id-token: write
 
-concurrency:
-  group: english
-  cancel-in-progress: false
-
 jobs:
-  publish:
-    runs-on: ubuntu-latest
-    timeout-minutes: 330 # 4K frames are drawn in software, about 3 hours
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-      - uses: actions/cache@v4
-        with:
-          path: assets/models
-          key: kokoro-${{ hashFiles('assets/models.sha256') }}
-      - name: Install
-        run: |
-          sudo apt-get update && sudo apt-get install -y ffmpeg
-          pip install -r requirements.txt
-          python -m playwright install --with-deps chromium
-          ./fetch_models.sh
-      - name: Pick the rhyme (2-day buffer ahead)
-        env:
-          RHYME_INPUT: ${{ inputs.rhyme }}
-        run: echo "RHYME=${RHYME_INPUT:-$(python catalog.py english --buffer-days 2)}" >> "$GITHUB_ENV"
-      - name: Render (4K UHD)
-        run: python render3d.py english --rhyme "$RHYME" --4k
-      - name: Make the thumbnail
-        continue-on-error: true
-        run: python thumbnail.py english --rhyme "$RHYME"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: melopop-english
-          path: |
-            output/*.mp4
-            output/*.jpg
-            output/*.srt
-          retention-days: 7
-      - name: Upload & schedule on YouTube (2-day buffer)
-        if: github.event_name == 'schedule' || !inputs.dry_run
-        env:
-          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
-          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
-          YT_REFRESH_TOKEN: ${{ secrets.YT_TOKEN_MELOPOP_KIDS }}
-        run: python upload.py english --rhyme "$RHYME" --buffer-days 2
-      - name: Make the vertical highlight reel
-        run: python reel.py english --rhyme "$RHYME"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: melopop-english-reel
-          path: output/reels/*.mp4
-          retention-days: 7
-      - name: Post the reel to Facebook and Instagram
-        if: github.event_name == 'schedule' || !inputs.dry_run
-        env:
-          META_PAGE_ACCESS_TOKEN: ${{ secrets.META_PAGE_ACCESS_TOKEN }}
-          META_FB_PAGE_ID: ${{ vars.META_FB_PAGE_ID }}
-          META_IG_USER_ID: ${{ vars.META_IG_USER_ID }}
-        run: python upload_meta.py english --rhyme "$RHYME" --buffer-days 2
+  daily:
+    uses: ./.github/workflows/_daily-channel.yml
+    with:
+      language: english
+      token_secret: YT_TOKEN_MELOPOP_KIDS
+      rhyme: ${{ inputs.rhyme }}
+      dry_run: ${{ inputs.dry_run || false }}
+    secrets: inherit

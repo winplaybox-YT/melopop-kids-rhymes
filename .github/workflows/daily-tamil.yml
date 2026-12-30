@@ -1,0 +1,28 @@
+name: Daily Tamil rhyme
+
+on:
+  schedule:
+    - cron: "30 10 * * *" # UTC
+  workflow_dispatch:
+    inputs:
+      rhyme:
+        description: Rhyme id from catalogs/tamil.json (empty = 2-day buffer pick)
+        type: string
+      dry_run:
+        description: Render only, do not upload
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  daily:
+    uses: ./.github/workflows/_daily-channel.yml
+    with:
+      language: tamil
+      token_secret: YT_TOKEN_MELOPOP_TAMIL
+      rhyme: ${{ inputs.rhyme }}
+      dry_run: ${{ inputs.dry_run || false }}
+    secrets: inherit

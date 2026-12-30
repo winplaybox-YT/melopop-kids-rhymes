@@ -25,7 +25,7 @@ function paintedBlock(label, bg = '#ff6f61', fg = '#ffffff') {
   g.beginPath();
   g.roundRect(14, 14, 228, 228, 34);
   g.stroke();
-  g.font = '800 148px Baloo, Gujarati, system-ui, sans-serif';
+  g.font = '800 148px Baloo, Script, system-ui, sans-serif';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.fillStyle = fg;

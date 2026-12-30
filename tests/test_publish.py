@@ -70,19 +70,21 @@ class CatalogTest(unittest.TestCase):
             self.assertEqual(len(ids), len(set(ids)))
 
     def test_lyrics_use_the_language_script(self):
-        scripts = {"hindi": ("\u0900", "\u097f"), "gujarati": ("\u0a80", "\u0aff"), "marathi": ("\u0900", "\u097f")}
+        scripts = {"hindi": ("\u0900", "\u097f"), "gujarati": ("\u0a80", "\u0aff"), "marathi": ("\u0900", "\u097f"),
+                   "tamil": ("\u0b80", "\u0bff"), "telugu": ("\u0c00", "\u0c7f"), "malayalam": ("\u0d00", "\u0d7f"),
+                   "bengali": ("\u0980", "\u09ff"), "punjabi": ("\u0a00", "\u0a7f"), "arabic": ("\u0600", "\u06ff")}
         for language, (low, high) in scripts.items():
             for rhyme in catalog.load_rhymes(language):
                 text = seo.lyrics(rhyme, language)
                 # the danda is shared by the Indic scripts
-                self.assertTrue(all(low <= c <= high or c == "\u0964" for c in text if c.isalpha() or ord(c) > 127),
+                self.assertTrue(all(low <= c <= high or c == "\u0964" for c in text if c.isalpha()),
                                 (language, rhyme["id"]))
 
     def test_iconic_rhymes_come_first(self):
         for language, ids in (("english", ["twinkle", "wheels-on-the-bus", "johny-johny-yes-papa"]),
-                              ("hindi", ["machli-jal-ki-rani", "lull-chanda-mama", "titli-udi"]),
+                              ("hindi", ["machli-jal-ki-rani", "katputli-ghoda", "nani-ka-mor"]),
                               ("gujarati", ["chaki-ben", "ek-biladi-jadi", "nat-aav-re-varsad"]),
-                              ("marathi", ["nat-ye-re-pausa", "chiu-tai", "ek-hota-kau"])):
+                              ("marathi", ["nat-ye-re-pausa", "kon-sangel", "mau-sasa"])):
             start = date(2027, 1, 1)
             self.assertEqual(ids, [catalog.daily_id(start + timedelta(days=i), language=language) for i in range(3)])
 
@@ -96,7 +98,9 @@ class CatalogTest(unittest.TestCase):
 
 class MetadataTest(unittest.TestCase):
     def test_every_video_is_public_and_made_for_kids(self):
-        codes = {"english": "en", "hindi": "hi", "gujarati": "gu", "marathi": "mr"}
+        codes = {"english": "en", "hindi": "hi", "gujarati": "gu", "marathi": "mr", "tamil": "ta", "telugu": "te",
+                 "malayalam": "ml", "bengali": "bn", "punjabi": "pa", "arabic": "ar", "portuguese": "pt-BR",
+                 "spanish": "es"}
         for language, rhyme in every_rhyme():
                 code = codes[language]
                 body = upload.metadata(rhyme, language, CONFIG[language]["youtube"])
@@ -304,7 +308,8 @@ class ThumbnailTest(unittest.TestCase):
             for brand, title in (("MeloPop Kids", "Little River Flows On (Dance Edition)"),
                                  ("MeloPop Hindi", "कल कल बहती नदी"),
                                  ("MeloPop Gujarati", "મેં એક બિલાડી પાળી છે")):
-                thumbnail.save(thumbnail.compose(frame, title, brand), target)
+                font = CONFIG[brand.split()[1].lower().replace("kids", "english")].get("font")
+                thumbnail.save(thumbnail.compose(frame, title, brand, font), target)
                 with thumbnail.Image.open(target) as image:
                     self.assertEqual(("JPEG", (1280, 720)), (image.format, image.size))
                 self.assertLess(target.stat().st_size, 2_000_000)
@@ -426,6 +431,65 @@ class EdgeTtsTest(unittest.TestCase):
                 mock.patch.object(audio.time, "sleep"), self.assertRaises(OSError):
             audio.edge_speak("x", CONFIG["marathi"], 1)
         self.assertEqual(3, service.call_count)
+
+
+class TwelveLanguagesTest(unittest.TestCase):
+    def test_every_language_is_set_up_everywhere(self):
+        self.assertEqual(12, len(CONFIG))
+        workflows = catalog.ROOT / ".github" / "workflows"
+        for language in CONFIG:
+            with self.subTest(language):
+                for table in (seo.TITLE_SUFFIXES, seo.DESCRIPTION, seo.DESCRIPTION_HASHTAGS, seo.TAGS, seo.REEL,
+                              seo.REEL_HASHTAGS, seo.FIRST_COMMENT, reel.CTA, upload.PEAK_SLOTS_UTC):
+                    self.assertIn(language, table)
+                hour, minute = upload.PEAK_SLOTS_UTC[language]
+                workflow = (workflows / f"daily-{language}.yml").read_text(encoding="utf-8")
+                self.assertIn(f'cron: "{minute} {hour} * * *"', workflow)
+                self.assertIn(f"language: {language}\n", workflow)
+
+    def test_fonts_cover_every_letter(self):
+        for language, rhyme in every_rhyme():
+            cfg = CONFIG[language]
+            face = reel.typeface(40, cfg.get("font"))
+            missing = bytes(face.getmask("\U0010ffff"))
+            text = seo.lyrics(rhyme, language) + rhyme[language]["title"] + reel.CTA[language] + cfg["brand"]
+            for letter in {c for c in text if c.isalpha()}:
+                self.assertNotEqual(missing, bytes(face.getmask(letter)), (language, rhyme["id"], letter))
+
+    def test_voices_by_engine(self):
+        kokoro = {"english": "af_heart", "hindi": "hf_alpha", "spanish": "ef_dora", "portuguese": "pf_dora"}
+        for language, cfg in CONFIG.items():
+            if language in kokoro:
+                self.assertEqual((None, kokoro[language]), (cfg.get("engine"), cfg["voice"]))
+            elif language == "punjabi":
+                self.assertEqual(("gtts", "pa"), (cfg["engine"], cfg["voice"]))
+            else:
+                self.assertEqual("edge", cfg["engine"])
+                self.assertTrue(cfg["voice"].startswith(cfg["lang"] + "-"))
+
+    def test_google_tts_is_retried_and_changes_tempo(self):
+        tone = io.BytesIO()
+        audio.sf.write(tone, 0.5 * audio.np.sin(audio.np.arange(audio.SR) / 9), audio.SR, format="WAV")
+
+        class Service:
+            calls = 0
+
+            def __init__(self, text, lang):
+                pass
+
+            def write_to_fp(self, target):
+                Service.calls += 1
+                if Service.calls == 1:
+                    raise OSError("offline")
+                target.write(tone.getvalue())
+
+        if not shutil.which("ffmpeg"):
+            self.skipTest("no ffmpeg")
+        with mock.patch.object(audio, "gTTS", Service), mock.patch.object(audio.time, "sleep"):
+            x, edges, _ = audio.speak_line(None, [("ਚੰਨ", 1)], CONFIG["punjabi"], speed=2.0)
+        self.assertEqual(2, Service.calls)
+        self.assertAlmostEqual(0.5, len(x) / audio.SR, delta=0.05)
+        self.assertEqual(2, len(edges))
 
 
 class PendingChannelTest(unittest.TestCase):

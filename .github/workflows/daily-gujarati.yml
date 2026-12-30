@@ -2,7 +2,7 @@ name: Daily Gujarati rhyme
 
 on:
   schedule:
-    - cron: "0 11 * * *" # 11:00 UTC = 16:30 IST
+    - cron: "0 11 * * *" # 16:30 IST
   workflow_dispatch:
     inputs:
       rhyme:
@@ -17,60 +17,12 @@ permissions:
   contents: read
   id-token: write
 
-concurrency:
-  group: gujarati
-  cancel-in-progress: false
-
 jobs:
-  publish:
-    runs-on: ubuntu-latest
-    timeout-minutes: 330 # 4K frames are drawn in software, about 3 hours
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-      - name: Install
-        run: |
-          sudo apt-get update && sudo apt-get install -y ffmpeg
-          pip install -r requirements.txt
-          python -m playwright install --with-deps chromium
-      - name: Pick the rhyme (2-day buffer ahead)
-        env:
-          RHYME_INPUT: ${{ inputs.rhyme }}
-        run: echo "RHYME=${RHYME_INPUT:-$(python catalog.py gujarati --buffer-days 2)}" >> "$GITHUB_ENV"
-      - name: Render (4K UHD)
-        run: python render3d.py gujarati --rhyme "$RHYME" --4k
-      - name: Make the thumbnail
-        continue-on-error: true
-        run: python thumbnail.py gujarati --rhyme "$RHYME"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: melopop-gujarati
-          path: |
-            output/*.mp4
-            output/*.jpg
-            output/*.srt
-          retention-days: 7
-      - name: Upload & schedule on YouTube (2-day buffer)
-        if: github.event_name == 'schedule' || !inputs.dry_run
-        env:
-          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
-          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
-          YT_REFRESH_TOKEN: ${{ secrets.YT_TOKEN_MELOPOP_GUJARATI }}
-        run: python upload.py gujarati --rhyme "$RHYME" --buffer-days 2
-      - name: Make the vertical highlight reel
-        run: python reel.py gujarati --rhyme "$RHYME"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: melopop-gujarati-reel
-          path: output/reels/*.mp4
-          retention-days: 7
-      - name: Post the reel to Facebook and Instagram
-        if: github.event_name == 'schedule' || !inputs.dry_run
-        env:
-          META_PAGE_ACCESS_TOKEN: ${{ secrets.META_PAGE_ACCESS_TOKEN }}
-          META_FB_PAGE_ID: ${{ vars.META_FB_PAGE_ID }}
-          META_IG_USER_ID: ${{ vars.META_IG_USER_ID }}
-        run: python upload_meta.py gujarati --rhyme "$RHYME" --buffer-days 2
+  daily:
+    uses: ./.github/workflows/_daily-channel.yml
+    with:
+      language: gujarati
+      token_secret: YT_TOKEN_MELOPOP_GUJARATI
+      rhyme: ${{ inputs.rhyme }}
+      dry_run: ${{ inputs.dry_run || false }}
+    secrets: inherit

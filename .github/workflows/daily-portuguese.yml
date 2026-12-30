@@ -1,0 +1,28 @@
+name: Daily Portuguese rhyme
+
+on:
+  schedule:
+    - cron: "0 14 * * *" # UTC
+  workflow_dispatch:
+    inputs:
+      rhyme:
+        description: Rhyme id from catalogs/portuguese.json (empty = 2-day buffer pick)
+        type: string
+      dry_run:
+        description: Render only, do not upload
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  daily:
+    uses: ./.github/workflows/_daily-channel.yml
+    with:
+      language: portuguese
+      token_secret: YT_TOKEN_MELOPOP_PORTUGUESE
+      rhyme: ${{ inputs.rhyme }}
+      dry_run: ${{ inputs.dry_run || false }}
+    secrets: inherit

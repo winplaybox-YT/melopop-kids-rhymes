@@ -55,6 +55,48 @@ CHANNELS = {
         },
     },
 }
+CHANNELS |= {
+    "tamil": {
+        "slug": "tamil",
+        "tagline": "வண்ணமயமான 3D குழந்தைப் பாடல்கள்!",
+        "colors": {**CHANNELS["english"]["colors"], "badge": "#0b7fab"},
+    },
+    "telugu": {
+        "slug": "telugu",
+        "tagline": "సరదా 3D పిల్లల పాటలు!",
+        "colors": {**CHANNELS["hindi"]["colors"], "badge": "#b3541e"},
+    },
+    "malayalam": {
+        "slug": "malayalam",
+        "tagline": "രസകരമായ 3D കുട്ടിപ്പാട്ടുകൾ!",
+        "colors": {**CHANNELS["gujarati"]["colors"], "badge": "#11734b"},
+    },
+    "bengali": {
+        "slug": "bengali",
+        "tagline": "মজার 3D বাংলা ছড়া!",
+        "colors": {**CHANNELS["marathi"]["colors"], "badge": "#c0392b"},
+    },
+    "punjabi": {
+        "slug": "punjabi",
+        "tagline": "ਮਜ਼ੇਦਾਰ 3D ਪੰਜਾਬੀ ਬਾਲ ਗੀਤ!",
+        "colors": {**CHANNELS["english"]["colors"], "badge": "#c87800"},
+    },
+    "arabic": {
+        "slug": "arabic",
+        "tagline": "أناشيد أطفال ثلاثية الأبعاد!",
+        "colors": {**CHANNELS["hindi"]["colors"], "badge": "#0f6e6e"},
+    },
+    "portuguese": {
+        "slug": "portuguese",
+        "tagline": "Músicas Infantis em 3D!",
+        "colors": {**CHANNELS["gujarati"]["colors"], "badge": "#1f7a2e"},
+    },
+    "spanish": {
+        "slug": "spanish",
+        "tagline": "¡Canciones Infantiles en 3D!",
+        "colors": {**CHANNELS["marathi"]["colors"], "badge": "#c2185b"},
+    },
+}
 
 
 def save(data, path):
@@ -79,9 +121,11 @@ def main():
         page.goto(f"http://127.0.0.1:{server.server_port}/web3d/brand.html")
         page.wait_for_function("window.ready", timeout=60000)
         for language, channel in CHANNELS.items():
-            brand = config["languages"][language]["brand"]
+            cfg = config["languages"][language]
+            brand = cfg["brand"]
             for kind in ("avatar", "banner"):
-                spec = {**channel, "kind": kind, "brand": brand, "words": brand.split(" ", 1)}
+                spec = {**channel, "kind": kind, "brand": brand, "words": brand.split(" ", 1),
+                        "font": cfg.get("font"), "rtl": cfg.get("rtl", False)}
                 data = page.evaluate("spec => brand(spec)", spec)
                 save(base64.b64decode(data.split(",")[1]), OUT / f"melopop-{channel['slug']}-{kind}.png")
         browser.close()

@@ -57,7 +57,7 @@ function garden(w, h, sky) {
 }
 
 function text(ctx, s, x, y, size, maxWidth, fill, stroke, width) {
-  do { ctx.font = `800 ${size}px Baloo, Gujarati`; size -= 2; } while (ctx.measureText(s).width > maxWidth);
+  do { ctx.font = `800 ${size}px Baloo, Script`; size -= 2; } while (ctx.measureText(s).width > maxWidth);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';
@@ -143,7 +143,7 @@ function banner(ctx, { brand, tagline, colors }) {
     { make: makeBunny, at: [1885, 918], scale: 67, turn: -0.2, pose: { mouth: 0.5, tilt: -0.1 } },
   ]), 0, 0);
   text(ctx, brand, 1280, 665, 180, 910, gradient(ctx, 590, 740), '#3b1a6e', 24);
-  ctx.font = '800 56px Baloo';
+  ctx.font = '800 56px Baloo, Script';
   const width = Math.min(920, ctx.measureText(tagline).width + 80);
   pill(ctx, 1280, 835, width, 104, 'rgba(255,251,240,.96)', '#ffb020');
   text(ctx, tagline, 1280, 840, 56, width - 60, '#5b25b0', '#ffffff', 2);
@@ -153,8 +153,16 @@ window.brand = async spec => {
   const face = new FontFace('Baloo', 'url(../assets/fonts/Baloo2.ttf)', { weight: '400 800' });
   await face.load();
   document.fonts.add(face);
+  // each channel replaces the previous one's script face
+  for (const old of [...document.fonts]) if (old.family === 'Script') document.fonts.delete(old);
+  if (spec.font) {
+    const script = new FontFace('Script', `url(../assets/fonts/${spec.font})`, { weight: '100 900' });
+    await script.load();
+    document.fonts.add(script);
+  }
   const [w, h] = spec.kind === 'avatar' ? [800, 800] : [2560, 1440];
   const [out, ctx] = canvas(w, h);
+  ctx.direction = spec.rtl ? 'rtl' : 'ltr';
   (spec.kind === 'avatar' ? avatar : banner)(ctx, spec);
   return out.toDataURL('image/png');
 };

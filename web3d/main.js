@@ -26,7 +26,7 @@ function makeTitle(text) {
     const [k, y] = canvas(c.width, c.height);
     let size = 216;
     const label = isMelo ? 'MeloPop' : text;
-    do { y.font = `800 ${size}px Baloo, Gujarati`; size -= 6; } while (y.measureText(label).width > c.width - 140);
+    do { y.font = `800 ${size}px Baloo, Script`; size -= 6; } while (y.measureText(label).width > c.width - 140);
     y.textBaseline = 'middle';
     y.lineJoin = 'round';
     y.lineCap = 'round';
@@ -101,9 +101,11 @@ window.init = async data => {
   const face = new FontFace('Baloo', 'url(../assets/fonts/Baloo2.ttf)', { weight: '400 800' });
   await face.load();
   document.fonts.add(face);
-  const gujarati = new FontFace('Gujarati', 'url(../assets/fonts/NotoSansGujarati.ttf)', { weight: '100 900' });
-  await gujarati.load();
-  document.fonts.add(gujarati);
+  if (story.font) {
+    const script = new FontFace('Script', `url(../assets/fonts/${story.font})`, { weight: '100 900' });
+    await script.load();
+    document.fonts.add(script);
+  }
 
   renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(1);
@@ -337,7 +339,7 @@ function aim(shot, st, u) {
 }
 
 function outlined(text, x, y, size, fill, stroke = '#2a1258', width = 8) {
-  ctx.font = `800 ${size * S}px Baloo, Gujarati`;
+  ctx.font = `800 ${size * S}px Baloo, Script`;
   ctx.lineWidth = width * S;
   ctx.strokeStyle = stroke;
   ctx.strokeText(text, x * S, y * S);
@@ -368,7 +370,7 @@ function lyrics(line, t) {
   let size = 46;
   const gap = 15;
   const measure = () => {
-    ctx.font = `800 ${size * S}px Baloo, Gujarati`;
+    ctx.font = `800 ${size * S}px Baloo, Script`;
     return words.reduce((n, w) => n + ctx.measureText(w[0]).width / S, 0) + gap * (words.length - 1);
   };
   let total = measure();
@@ -379,15 +381,18 @@ function lyrics(line, t) {
   const barH = 68;
   const barY = 636;
   sleekPill((1280 - total) / 2 - 42, barY, total + 84, barH, '#ffca3a');
-  let x = (1280 - total) / 2;
+  // right-to-left scripts fill the line from the right
+  let x = (1280 - total) / 2 + (story.rtl ? total : 0);
   const now = wordAt(line, t);
   ctx.textAlign = 'left';
   words.forEach(([text, start, end], i) => {
-    ctx.font = `800 ${size * S}px Baloo, Gujarati`;
+    ctx.font = `800 ${size * S}px Baloo, Script`;
     const active = i === now && t >= start && t < end;
     const lift = active ? 9 * Math.sin(PI * clamp((t - start) / Math.max(0.01, end - start))) : 0;
+    const width = ctx.measureText(text).width / S;
+    if (story.rtl) x -= width;
     outlined(text, x, barY + barH / 2 + 2 - lift, size, active ? '#ff2a78' : t >= end ? '#6a3ad8' : '#3d396a', '#ffffff', 5);
-    x += ctx.measureText(text).width / S + gap;
+    x += story.rtl ? -gap : width + gap;
   });
   ctx.textAlign = 'center';
 }
@@ -439,9 +444,10 @@ window.renderFrame = f => {
   ctx.lineJoin = 'round';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
+  ctx.direction = story.rtl ? 'rtl' : 'ltr';
   if (party) {
     const text = shot === 'outro' ? story.outro : st < (end - start) * 0.55 ? story.intro : story.title;
-    ctx.font = `800 ${38 * S}px Baloo, Gujarati`;
+    ctx.font = `800 ${38 * S}px Baloo, Script`;
     const w = Math.min(1040, ctx.measureText(text).width / S + 76);
     sleekPill((1280 - w) / 2, 640, w, 64, '#ffca3a');
     outlined(text, 640, 673, 38, '#5222b8', '#ffffff', 4);

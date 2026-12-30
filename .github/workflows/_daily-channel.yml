@@ -1,0 +1,105 @@
+name: Daily channel
+
+# Renders, uploads and posts the day's rhyme of one language. The daily-*.yml workflows call it.
+on:
+  workflow_call:
+    inputs:
+      language:
+        required: true
+        type: string
+      token_secret:
+        required: true
+        type: string
+      rhyme:
+        type: string
+      dry_run:
+        type: boolean
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.channel.outputs.run }}
+      kokoro: ${{ steps.channel.outputs.kokoro }}
+    steps:
+      - uses: actions/checkout@v4
+      # a channel that does not exist yet is only rendered on request
+      - id: channel
+        env:
+          LANGUAGE: ${{ inputs.language }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os
+          cfg = json.load(open("config.json", encoding="utf-8"))["languages"][os.environ["LANGUAGE"]]
+          ready = cfg["youtube"]["channel_id"] != "PENDING"
+          print(f"run={str(ready or os.environ['EVENT'] != 'schedule').lower()}")
+          print(f"kokoro={str('engine' not in cfg).lower()}")
+          PY
+
+  publish:
+    needs: check
+    if: needs.check.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 330 # 4K frames are drawn in software, about 3 hours
+    concurrency:
+      group: ${{ inputs.language }}
+      cancel-in-progress: false
+    env:
+      LANGUAGE: ${{ inputs.language }}
+      KOKORO: ${{ needs.check.outputs.kokoro }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/cache@v4
+        if: env.KOKORO == 'true'
+        with:
+          path: assets/models
+          key: kokoro-${{ hashFiles('assets/models.sha256') }}
+      - name: Install
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
+          if [ "$KOKORO" = true ]; then ./fetch_models.sh; fi
+      - name: Pick the rhyme (2-day buffer ahead)
+        env:
+          RHYME_INPUT: ${{ inputs.rhyme }}
+        run: echo "RHYME=${RHYME_INPUT:-$(python catalog.py "$LANGUAGE" --buffer-days 2)}" >> "$GITHUB_ENV"
+      - name: Render (4K UHD)
+        run: python render3d.py "$LANGUAGE" --rhyme "$RHYME" --4k
+      - name: Make the thumbnail
+        continue-on-error: true
+        run: python thumbnail.py "$LANGUAGE" --rhyme "$RHYME"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: melopop-${{ inputs.language }}
+          path: |
+            output/*.mp4
+            output/*.jpg
+            output/*.srt
+          retention-days: 7
+      - name: Upload & schedule on YouTube (2-day buffer)
+        if: github.event_name == 'schedule' || !inputs.dry_run
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets[inputs.token_secret] }}
+        run: python upload.py "$LANGUAGE" --rhyme "$RHYME" --buffer-days 2
+      - name: Make the vertical highlight reel
+        run: python reel.py "$LANGUAGE" --rhyme "$RHYME"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: melopop-${{ inputs.language }}-reel
+          path: output/reels/*.mp4
+          retention-days: 7
+      - name: Post the reel to Facebook and Instagram
+        if: github.event_name == 'schedule' || !inputs.dry_run
+        env:
+          META_PAGE_ACCESS_TOKEN: ${{ secrets.META_PAGE_ACCESS_TOKEN }}
+          META_FB_PAGE_ID: ${{ vars.META_FB_PAGE_ID }}
+          META_IG_USER_ID: ${{ vars.META_IG_USER_ID }}
+        run: python upload_meta.py "$LANGUAGE" --rhyme "$RHYME" --buffer-days 2

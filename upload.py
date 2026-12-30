@@ -31,7 +31,8 @@ RETRY_STATUS = {500, 502, 503, 504}
 ATTEMPTS = 5
 # Peak viral kids posting slots (UTC): Hindi 11:30 UTC = 17:00 IST (India post-school peak);
 # English 12:30 UTC = 18:00 IST / 07:30 ET / 12:30 GMT (US breakfast + UK lunch + India evening!).
-PEAK_SLOTS_UTC = {"gujarati": (11, 0), "hindi": (11, 30), "marathi": (12, 0), "english": (12, 30)}
+PEAK_SLOTS_UTC = {"gujarati": (11, 0), "hindi": (11, 30), "marathi": (12, 0), "english": (12, 30),
+                  "tamil": (10, 30), "telugu": (11, 0), "malayalam": (11, 30), "bengali": (12, 0), "punjabi": (13, 0), "arabic": (13, 30), "portuguese": (14, 0), "spanish": (15, 0)}
 # matched against the start of a rhyme id
 LULLABIES = re.compile(r"lull-|habit-|man-|rock-a-bye|brahms-lullaby|hush-little|are-you-sleeping")
 LEARNING = re.compile(r"abc-|phonics-|count-|counting-|adding-|taking-|zero-|rocket-countdown|color-|rainbow-colors|"

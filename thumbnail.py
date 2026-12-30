@@ -40,7 +40,7 @@ def vividness(image):
     return saturation + value
 
 
-def compose(frame, title, brand):
+def compose(frame, title, brand, font=None):
     if not features.check("raqm"):
         raise RuntimeError("Pillow has no raqm text layout (install libfribidi0): Hindi would render wrongly")
     box = tuple(round(v * frame.width / SIZE[0]) for v in CLEAN)
@@ -53,7 +53,7 @@ def compose(frame, title, brand):
     name = re.sub(r"\s*\([^)]*\)$", "", title)
     size = 128
     while True:
-        face = typeface(name, size)
+        face = typeface(size, font)
         lines = wrap(draw, name, face, 1180)
         if size <= 48 or (len(lines) <= 2 and all(draw.textlength(x, font=face) <= 1180 for x in lines)):
             break
@@ -62,7 +62,7 @@ def compose(frame, title, brand):
         draw.text((SIZE[0] / 2, SIZE[1] - 30 - i * size * 1.15), line, font=face, fill="#ffe135",
                   anchor="ms", stroke_width=12, stroke_fill="#2b1a5e")
 
-    face = typeface(brand, 48)
+    face = typeface(48, font)
     width = draw.textlength(brand, font=face)
     draw.rounded_rectangle((28, 24, 28 + width + 52, 108), radius=42, fill="#ff3a6e", outline="white", width=6)
     draw.text((28 + 26 + width / 2, 66), brand, font=face, fill="white", anchor="mm")
@@ -91,7 +91,8 @@ def main(argv=None):
         parser.error(f"no such video: {video}")
     target = thumbnail_path(rhyme["id"], args.language)
     best = max(frames(video), key=vividness)
-    save(compose(best, rhyme[args.language]["title"], config["languages"][args.language]["brand"]), target)
+    cfg = config["languages"][args.language]
+    save(compose(best, rhyme[args.language]["title"], cfg["brand"], cfg.get("font")), target)
     print(target)
 
 

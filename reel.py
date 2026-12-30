@@ -15,19 +15,21 @@ from catalog import ROOT, daily_id, find, load_config, video_path
 WIDTH, HEIGHT = 1080, 1920
 SECONDS = 30
 CTA = {"english": "More rhymes on YouTube", "hindi": "और बालगीत YouTube पर",
-       "gujarati": "વધુ બાળગીતો YouTube પર", "marathi": "आणखी बडबड गीते YouTube वर"}
+       "gujarati": "વધુ બાળગીતો YouTube પર", "marathi": "आणखी बडबड गीते YouTube वर",
+       "tamil": "மேலும் பாடல்கள் YouTube இல்", "telugu": "మరిన్ని పాటలు YouTube లో",
+       "malayalam": "കൂടുതൽ പാട്ടുകൾ YouTube ൽ", "bengali": "আরও ছড়া YouTube এ",
+       "punjabi": "ਹੋਰ ਗੀਤ YouTube ਤੇ", "arabic": "المزيد على YouTube",
+       "portuguese": "Mais músicas no YouTube", "spanish": "Más canciones en YouTube"}
 FONT = ROOT / "assets" / "fonts" / "Baloo2.ttf"
-GUJARATI_FONT = ROOT / "assets" / "fonts" / "NotoSansGujarati.ttf"
 
 
 def reel_path(rhyme_id, language):
     return ROOT / "output" / "reels" / f"melopop-{rhyme_id}-{language}-reel.mp4"
 
 
-def typeface(text, size):
-    """ExtraBold face with the script of `text`: Baloo 2 has no Gujarati."""
-    path = GUJARATI_FONT if any("\u0a80" <= c <= "\u0aff" for c in text) else FONT
-    face = ImageFont.truetype(str(path), size)
+def typeface(size, font=None):
+    """ExtraBold face of Baloo 2, or of the `font` a language needs for its script."""
+    face = ImageFont.truetype(str(FONT.with_name(font) if font else FONT), size)
     face.set_variation_by_name("ExtraBold")
     return face
 
@@ -42,7 +44,7 @@ def wrap(draw, text, font, width):
     return lines
 
 
-def overlay(rhyme, language, channel, brand):
+def overlay(rhyme, language, channel, brand, font=None):
     """Transparent layer with the brand and title above the video and the call to action below."""
     if not features.check("raqm"):
         raise RuntimeError("Pillow has no raqm text layout (install libfribidi0): Hindi would render wrongly")
@@ -51,14 +53,14 @@ def overlay(rhyme, language, channel, brand):
 
     def text(value, centre, size, fill):
         while True:
-            font = typeface(value, size)
-            lines = wrap(draw, value, font, 960)
-            if size <= 32 or (len(lines) <= 2 and all(draw.textlength(x, font=font) <= 960 for x in lines)):
+            face = typeface(size, font)
+            lines = wrap(draw, value, face, 960)
+            if size <= 32 or (len(lines) <= 2 and all(draw.textlength(x, font=face) <= 960 for x in lines)):
                 break
             size -= 4
         for i, line in enumerate(lines):
             y = centre + (i - (len(lines) - 1) / 2) * size * 1.3
-            draw.text((WIDTH / 2, y), line, font=font, fill=fill, anchor="mm",
+            draw.text((WIDTH / 2, y), line, font=face, fill=fill, anchor="mm",
                       stroke_width=8, stroke_fill="#2b1a5e")
 
     text(brand, 300, 84, "#ffd23f")
@@ -115,7 +117,8 @@ def main(argv=None):
         parser.error(f"no such video: {video}")
     cfg = config["languages"][args.language]
     target = reel_path(rhyme["id"], args.language)
-    make_reel(video, target, overlay(rhyme, args.language, cfg["youtube"], cfg["brand"]), args.seconds)
+    make_reel(video, target, overlay(rhyme, args.language, cfg["youtube"], cfg["brand"], cfg.get("font")),
+              args.seconds)
     print(target)
 
 

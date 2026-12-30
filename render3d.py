@@ -43,6 +43,8 @@ def prepare(tts, rhyme, language, cfg):
     sf.write(WORK / f"{rhyme['id']}-{language}.wav", mix, SR)
     return {
         "brand": cfg["brand"],
+        "font": cfg.get("font"),
+        "rtl": cfg.get("rtl", False),
         "intro": cfg["intro"].format(brand=cfg["brand"]),
         "outro": cfg["outro"].format(brand=cfg["brand"]),
         "rhyme": rhyme["id"],
@@ -152,7 +154,7 @@ def main():
     url = f"http://127.0.0.1:{server.server_port}/web3d/{page_name}?w={args.width}&h={args.height}"
 
     tts = None
-    if any(config["languages"][name].get("engine") != "edge" for name in languages):
+    if any(config["languages"][name].get("engine") is None for name in languages):
         tts = Kokoro(str(MODELS / "kokoro-v1.0.onnx"), str(MODELS / "voices-v1.0.bin"))
     for language, rhyme in rhymes.items():
         story = prepare(tts, rhyme, language, config["languages"][language])
