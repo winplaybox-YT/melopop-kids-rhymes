@@ -1,15 +1,24 @@
 # MeloPop daily rhymes
 
-Renders a 3D nursery rhyme (Kokoro voice, synthesized music, three.js visuals) and uploads it
-every day to two YouTube channels, as public and **Made for Kids**.
+Renders a 3D nursery rhyme (Kokoro voice for English and Hindi, Edge TTS for Gujarati and Marathi, synthesized music, three.js visuals) and uploads it
+every day to a YouTube channel per language, as public and **Made for Kids**.
 
 | Channel | Handle | Channel ID | Workflow | Best Viral Time |
 |---|---|---|---|---|
 | MeloPop Kids (English) | `@MeloPopKidsRhymes` | `UChNJQSmng8VM6HxH-cWgYrQ` | `daily-english.yml` | **12:30 UTC / 18:00 IST / 07:30 ET** (US morning + UK lunch + India evening) |
 | MeloPop Hindi | `@MeloPopHindiRhymes` | `UC27Q_0KG-X-sMen6TwcTaNg` | `daily-hindi.yml` | **11:30 UTC / 17:00 IST** (India post-school peak kids TV/mobile slot) |
+| MeloPop Gujarati | `PENDING` | `PENDING` | `daily-gujarati.yml` | 11:00 UTC / 16:30 IST |
+| MeloPop Marathi | `PENDING` | `PENDING` | `daily-marathi.yml` | 12:00 UTC / 17:30 IST |
 
-- **5-Year Catalog (`2027-01-01` → `2031-12-31`, `1,826` days):** `rhymes.json` contains 365 unique master rhymes for Year 1 plus curated Dance (Year 2 incl. Leap Day special), Bedtime Night (Year 3), Sing-Along Remix (Year 4), and Extended Anniversary (Year 5) editions.
-- **Rolling 2-Day Buffer:** Workflows pick `catalog.py --buffer-days 2`, render in **4K UHD (`3840x2160`)**, and schedule YouTube uploads 2 days ahead via `publishAt` (`private` until scheduled time).
+A `PENDING` channel renders its video (kept as a workflow artifact for 7 days) but uploads and posts nothing.
+Once the channel exists, fill in its `youtube` and `playlists` entries in `config.json`, add its
+`YT_TOKEN_MELOPOP_GUJARATI` / `YT_TOKEN_MELOPOP_MARATHI` secret and add its channel ID to the broker grant.
+
+- **Native catalogs:** `catalogs/<language>.json`, rhymes written in that language rather than translated, starting
+  `2027-01-01` and wrapping at the end. English has 1,826 entries over 365 lyric sets; Hindi, Gujarati and Marathi
+  have only about a dozen each, so they repeat every two weeks or less. Add more before relying on them, and have
+  a native speaker check the lyrics.
+- **Rolling 2-Day Buffer:** Workflows pick `catalog.py <language> --buffer-days 2`, render in **4K UHD (`3840x2160`)**, and schedule YouTube uploads 2 days ahead via `publishAt` (`private` until scheduled time).
 - **COPPA / Made for Kids (`selfDeclaredMadeForKids: true`):** Locked ON for every single video — legally mandatory for nursery rhymes and required to appear inside the **YouTube Kids** app.
 - **Zero-Secret Auth (Creator Intelligence OIDC Broker):** `upload.py` automatically requests a short-lived YouTube access token from `https://creator-api.winplaybox.in/v1/pipeline/youtube-token` using GitHub OIDC (`audience=creator-api`). Add this grant on Creator API:
   ```
@@ -28,8 +37,8 @@ python -m playwright install --with-deps chromium
 ./fetch_models.sh                              # ~340 MB into assets/models
 
 python render3d.py --list
-python render3d.py --daily                     # today's rhyme, both languages, into output/
-python render3d.py hindi --rhyme row-boat
+python render3d.py --daily                     # today's rhyme, all languages, into output/
+python render3d.py hindi --rhyme titli-udi
 python render3d.py english --rhyme twinkle --stills 2,8,15   # quick preview frames
 python upload.py english --rhyme twinkle --dry-run
 python -m unittest discover -s tests
@@ -70,7 +79,7 @@ attaches the MP4 to the run without uploading. Untick it to upload. Running it a
 ## Facebook and Instagram reels
 
 After the YouTube upload, each daily run cuts a 1080x1920 highlight (the first 30 s) with `reel.py`,
-attaches it to the run and posts it with `upload_meta.py`. Both languages go to the same Page and
+attaches it to the run and posts it with `upload_meta.py`. All languages go to the same Page and
 Instagram account.
 
 - **Facebook** schedules the reel for the same time as the YouTube video.
@@ -90,6 +99,9 @@ python reel.py english --rhyme twinkle         # needs the rendered video
 python upload_meta.py english --rhyme twinkle --dry-run
 ```
 
+Edge TTS is the free, unofficial endpoint of Microsoft Edge's read-aloud voices: it needs network access, has no
+service guarantee and no explicit licence for commercial use.
+
 ## SEO, thumbnails and captions
 
 - `seo.py`: YouTube title, description and tags; reel captions, hashtags and first comment. The links
@@ -105,10 +117,10 @@ python upload_meta.py english --rhyme twinkle --dry-run
 
 ## Files
 
-- `rhymes.json`: lyrics, melody (MIDI note and beats), chords, tempo, shots, titles, descriptions, tags.
+- `catalogs/`: lyrics, melody (MIDI note and beats), chords, tempo, shots, titles, descriptions, tags.
 - `config.json`: brands, voices, vocal style and channel IDs.
 - `audio.py`, `render3d.py`, `web3d/`: audio and video.
 - `catalog.py`, `upload.py`: daily rotation and YouTube upload.
 - `reel.py`, `upload_meta.py`: vertical highlight reel, Facebook and Instagram.
 
-Font: Baloo 2 (SIL OFL, `assets/fonts/OFL.txt`). three.js: MIT (`web3d/vendor/`).
+Fonts: Baloo 2 and Noto Sans Gujarati (SIL OFL, `assets/fonts/OFL*.txt`). three.js: MIT (`web3d/vendor/`).

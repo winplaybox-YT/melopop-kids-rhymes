@@ -22,3 +22,5 @@ jobs:
       - run: python render3d.py --list
       - run: python upload.py english --dry-run
       - run: python upload.py hindi --dry-run
+      - run: python upload.py gujarati --dry-run
+      - run: python upload.py marathi --dry-run

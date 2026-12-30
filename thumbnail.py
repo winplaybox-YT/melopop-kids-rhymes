@@ -9,10 +9,10 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageEnhance, ImageFont, ImageStat, features
+from PIL import Image, ImageDraw, ImageEnhance, ImageStat, features
 
 from catalog import daily_id, find, load_config, video_path
-from reel import FONT, wrap
+from reel import typeface, wrap
 
 SIZE = (1280, 720)
 TIMES = (5, 6, 7, 8)
@@ -40,12 +40,6 @@ def vividness(image):
     return saturation + value
 
 
-def font(size):
-    face = ImageFont.truetype(str(FONT), size)
-    face.set_variation_by_name("ExtraBold")
-    return face
-
-
 def compose(frame, title, brand):
     if not features.check("raqm"):
         raise RuntimeError("Pillow has no raqm text layout (install libfribidi0): Hindi would render wrongly")
@@ -59,7 +53,7 @@ def compose(frame, title, brand):
     name = re.sub(r"\s*\([^)]*\)$", "", title)
     size = 128
     while True:
-        face = font(size)
+        face = typeface(name, size)
         lines = wrap(draw, name, face, 1180)
         if size <= 48 or (len(lines) <= 2 and all(draw.textlength(x, font=face) <= 1180 for x in lines)):
             break
@@ -68,7 +62,7 @@ def compose(frame, title, brand):
         draw.text((SIZE[0] / 2, SIZE[1] - 30 - i * size * 1.15), line, font=face, fill="#ffe135",
                   anchor="ms", stroke_width=12, stroke_fill="#2b1a5e")
 
-    face = font(48)
+    face = typeface(brand, 48)
     width = draw.textlength(brand, font=face)
     draw.rounded_rectangle((28, 24, 28 + width + 52, 108), radius=42, fill="#ff3a6e", outline="white", width=6)
     draw.text((28 + 26 + width / 2, 66), brand, font=face, fill="white", anchor="mm")
@@ -87,11 +81,11 @@ def main(argv=None):
     config = load_config()
     parser = argparse.ArgumentParser()
     parser.add_argument("language", choices=config["languages"])
-    parser.add_argument("--rhyme", help="rhyme id from rhymes.json (default: today's)")
+    parser.add_argument("--rhyme", help="rhyme id from the language's catalog (default: today's)")
     parser.add_argument("--video", type=Path, help="default: the file render3d.py writes")
     args = parser.parse_args(argv)
 
-    rhyme = find(args.rhyme or daily_id())
+    rhyme = find(args.rhyme or daily_id(language=args.language), args.language)
     video = args.video or video_path(rhyme["id"], args.language)
     if not video.is_file():
         parser.error(f"no such video: {video}")

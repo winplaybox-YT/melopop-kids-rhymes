@@ -57,7 +57,7 @@ function garden(w, h, sky) {
 }
 
 function text(ctx, s, x, y, size, maxWidth, fill, stroke, width) {
-  do { ctx.font = `800 ${size}px Baloo`; size -= 2; } while (ctx.measureText(s).width > maxWidth);
+  do { ctx.font = `800 ${size}px Baloo, Gujarati`; size -= 2; } while (ctx.measureText(s).width > maxWidth);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';

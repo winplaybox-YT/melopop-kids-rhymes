@@ -1,0 +1,76 @@
+name: Daily Marathi rhyme
+
+on:
+  schedule:
+    - cron: "0 12 * * *" # 12:00 UTC = 17:30 IST
+  workflow_dispatch:
+    inputs:
+      rhyme:
+        description: Rhyme id from catalogs/marathi.json (empty = 2-day buffer pick)
+        type: string
+      dry_run:
+        description: Render only, do not upload
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: marathi
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330 # 4K frames are drawn in software, about 3 hours
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Pick the rhyme (2-day buffer ahead)
+        env:
+          RHYME_INPUT: ${{ inputs.rhyme }}
+        run: echo "RHYME=${RHYME_INPUT:-$(python catalog.py marathi --buffer-days 2)}" >> "$GITHUB_ENV"
+      - name: Render (4K UHD)
+        run: python render3d.py marathi --rhyme "$RHYME" --4k
+      - name: Make the thumbnail
+        continue-on-error: true
+        run: python thumbnail.py marathi --rhyme "$RHYME"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: melopop-marathi
+          path: |
+            output/*.mp4
+            output/*.jpg
+            output/*.srt
+          retention-days: 7
+      - name: Upload & schedule on YouTube (2-day buffer)
+        if: github.event_name == 'schedule' || !inputs.dry_run
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_TOKEN_MELOPOP_MARATHI }}
+        run: python upload.py marathi --rhyme "$RHYME" --buffer-days 2
+      - name: Make the vertical highlight reel
+        run: python reel.py marathi --rhyme "$RHYME"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: melopop-marathi-reel
+          path: output/reels/*.mp4
+          retention-days: 7
+      - name: Post the reel to Facebook and Instagram
+        if: github.event_name == 'schedule' || !inputs.dry_run
+        env:
+          META_PAGE_ACCESS_TOKEN: ${{ secrets.META_PAGE_ACCESS_TOKEN }}
+          META_FB_PAGE_ID: ${{ vars.META_FB_PAGE_ID }}
+          META_IG_USER_ID: ${{ vars.META_IG_USER_ID }}
+        run: python upload_meta.py marathi --rhyme "$RHYME" --buffer-days 2

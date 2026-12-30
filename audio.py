@@ -1,9 +1,13 @@
-"""Kokoro vocals, synthesized music and lyric timing for one rhyme."""
+"""Vocals (Kokoro, or Edge TTS for the languages Kokoro lacks), synthesized music and lyric timing."""
 
+import io
+import time
 from pathlib import Path
 
+import edge_tts
 import numpy as np
 import pyworld
+import soundfile as sf
 
 ROOT = Path(__file__).parent
 FPS, SR = 30, 24000
@@ -53,7 +57,43 @@ def trim(x, threshold=0.01):
     return x[max(loud[0] - 240, 0): loud[-1] + 720]
 
 
+def edge_speak(text, cfg, speed):
+    """Edge TTS audio and the (start, end) seconds of each spoken word."""
+    for attempt in range(3):
+        audio, words = bytearray(), []
+        try:
+            voice = edge_tts.Communicate(text, cfg["voice"], rate=f"{round((speed - 1) * 100):+d}%",
+                                         boundary="WordBoundary")
+            for message in voice.stream_sync():
+                if message["type"] == "audio":
+                    audio += message["data"]
+                elif message["type"] == "WordBoundary":
+                    start = message["offset"] / 1e7
+                    words.append((start, start + message["duration"] / 1e7))
+            break
+        except Exception:
+            if attempt == 2:
+                raise
+            time.sleep(5 * (attempt + 1))
+    x, sr = sf.read(io.BytesIO(bytes(audio)), dtype="float64")
+    assert sr == SR and words
+    return x, words
+
+
+def edge_line(chunks, cfg, speed):
+    x, words = edge_speak(" ".join(c for c, _ in chunks), cfg, speed)
+    if len(words) == len(chunks):
+        times = [start for start, _ in words] + [words[-1][1] + 0.05]
+    else:
+        # the service split the words differently: share the line out by their length
+        sizes = np.cumsum([0] + [len(c) for c, _ in chunks])
+        times = words[0][0] + sizes / sizes[-1] * (words[-1][1] - words[0][0])
+    return x, [min(int(t * SR), len(x)) for t in times], np.zeros(len(x), dtype=bool)
+
+
 def speak(tts, text, cfg, speed):
+    if cfg.get("engine") == "edge":
+        return trim(edge_speak(text, cfg, speed)[0])
     x, sr = tts.create(text, voice=cfg["voice"], speed=speed, lang=cfg["lang"])
     assert sr == SR
     return trim(np.asarray(x, dtype=np.float64))
@@ -64,6 +104,8 @@ def speak_line(tts, chunks, cfg, speed=0.85):
     def sounds(phoneme):
         return phoneme.isalpha() or phoneme in "\u0303\u02b0\u02b2"
 
+    if cfg.get("engine") == "edge":
+        return edge_line(chunks, cfg, speed)
     x, sr, timings = tts.create_timed(" ".join(c for c, _ in chunks), voice=cfg["voice"], speed=speed,
                                       lang=cfg["lang"], trim=False)
     assert sr == SR and timings, "the Kokoro model must report phoneme durations (model-files-v1.1)"

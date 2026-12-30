@@ -31,7 +31,7 @@ RETRY_STATUS = {500, 502, 503, 504}
 ATTEMPTS = 5
 # Peak viral kids posting slots (UTC): Hindi 11:30 UTC = 17:00 IST (India post-school peak);
 # English 12:30 UTC = 18:00 IST / 07:30 ET / 12:30 GMT (US breakfast + UK lunch + India evening!).
-PEAK_SLOTS_UTC = {"hindi": (11, 30), "english": (12, 30)}
+PEAK_SLOTS_UTC = {"gujarati": (11, 0), "hindi": (11, 30), "marathi": (12, 0), "english": (12, 30)}
 # matched against the start of a rhyme id
 LULLABIES = re.compile(r"lull-|habit-|man-|rock-a-bye|brahms-lullaby|hush-little|are-you-sleeping")
 LEARNING = re.compile(r"abc-|phonics-|count-|counting-|adding-|taking-|zero-|rocket-countdown|color-|rainbow-colors|"
@@ -224,7 +224,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("language", choices=config["languages"])
     group = parser.add_mutually_exclusive_group()
-    group.add_argument("--rhyme", help="rhyme id from rhymes.json")
+    group.add_argument("--rhyme", help="rhyme id from the language's catalog")
     group.add_argument("--daily", action="store_true", help="today's rhyme (the default)")
     parser.add_argument("--video", type=Path, help="default: the file render3d.py writes")
     parser.add_argument("--publish-at", help="ISO UTC timestamp to schedule upload (e.g. 2027-01-03T12:00:00Z)")
@@ -234,15 +234,14 @@ def main(argv=None):
 
     publish_at = args.publish_at or publish_time(args.language, args.buffer_days)
 
-    rhyme = find(args.rhyme or daily_id(
-        (datetime.now(timezone.utc) + timedelta(days=args.buffer_days)).date() if args.buffer_days > 0 else None
-    ))
+    rhyme = find(args.rhyme or daily_id(buffer_days=max(args.buffer_days, 0), language=args.language),
+                 args.language)
     channel = config["languages"][args.language]["youtube"]
     body = metadata(rhyme, args.language, channel, publish_at=publish_at)
     video = args.video or video_path(rhyme["id"], args.language)
     playlist = pick_playlist(config["languages"][args.language], rhyme)
 
-    if args.video or not args.dry_run:
+    if args.video or (not args.dry_run and seo.ready(channel)):
         if not video.is_file():
             parser.error(f"no such video: {video}")
     if args.dry_run:
@@ -250,6 +249,9 @@ def main(argv=None):
         print(f"video: {video} ({'found' if video.is_file() else 'not rendered'})")
         print(f"playlist: {playlist}")
         print(json.dumps(body, ensure_ascii=False, indent=2))
+        return
+    if not seo.ready(channel):
+        print(f"::notice::the {args.language} channel is not set up in config.json: nothing uploaded")
         return
     use_broker = bool(os.environ.get("ACTIONS_ID_TOKEN_REQUEST_URL") and not os.environ.get("YT_REFRESH_TOKEN"))
     if not use_broker:
@@ -260,7 +262,8 @@ def main(argv=None):
     result = upload(video, body, os.environ, channel_id=channel["channel_id"])
     print(f"uploaded https://youtu.be/{result['id']} to {channel['handle']}")
     add_extras(result["id"], channel["language"], video.with_suffix(".jpg"), video.with_suffix(".srt"),
-               os.environ, channel_id=channel["channel_id"], playlist_id=playlist)
+               os.environ, channel_id=channel["channel_id"],
+               playlist_id=None if playlist == "PENDING" else playlist)
     found = problems(result, channel, scheduled=bool(publish_at))
     if found:
         raise SystemExit("\n".join(found))

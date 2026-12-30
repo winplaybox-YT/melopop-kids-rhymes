@@ -36,6 +36,24 @@ CHANNELS = {
             "sky": {"top": "#e8477a", "mid": "#ff9350", "low": "#ffe29a"},
         },
     },
+    "gujarati": {
+        "slug": "gujarati",
+        "tagline": "મજેદાર 3D ગુજરાતી બાળગીતો!",
+        "colors": {
+            "glow": ["#d8ffc4", "#2fbf71", "#0b6e8f"],
+            "badge": "#0e7c4a",
+            "sky": {"top": "#0f8f8a", "mid": "#46c9a0", "low": "#fff0b0"},
+        },
+    },
+    "marathi": {
+        "slug": "marathi",
+        "tagline": "मजेदार 3D मराठी बडबड गीते!",
+        "colors": {
+            "glow": ["#ffd6f2", "#c94fd8", "#5a1ea8"],
+            "badge": "#8a2bb0",
+            "sky": {"top": "#6b2bb5", "mid": "#d066c4", "low": "#ffd9a8"},
+        },
+    },
 }
 
 

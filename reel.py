@@ -14,12 +14,22 @@ from catalog import ROOT, daily_id, find, load_config, video_path
 
 WIDTH, HEIGHT = 1080, 1920
 SECONDS = 30
-CTA = {"english": "More rhymes on YouTube", "hindi": "और बालगीत YouTube पर"}
+CTA = {"english": "More rhymes on YouTube", "hindi": "और बालगीत YouTube पर",
+       "gujarati": "વધુ બાળગીતો YouTube પર", "marathi": "आणखी बडबड गीते YouTube वर"}
 FONT = ROOT / "assets" / "fonts" / "Baloo2.ttf"
+GUJARATI_FONT = ROOT / "assets" / "fonts" / "NotoSansGujarati.ttf"
 
 
 def reel_path(rhyme_id, language):
     return ROOT / "output" / "reels" / f"melopop-{rhyme_id}-{language}-reel.mp4"
+
+
+def typeface(text, size):
+    """ExtraBold face with the script of `text`: Baloo 2 has no Gujarati."""
+    path = GUJARATI_FONT if any("\u0a80" <= c <= "\u0aff" for c in text) else FONT
+    face = ImageFont.truetype(str(path), size)
+    face.set_variation_by_name("ExtraBold")
+    return face
 
 
 def wrap(draw, text, font, width):
@@ -41,8 +51,7 @@ def overlay(rhyme, language, channel, brand):
 
     def text(value, centre, size, fill):
         while True:
-            font = ImageFont.truetype(str(FONT), size)
-            font.set_variation_by_name("ExtraBold")
+            font = typeface(value, size)
             lines = wrap(draw, value, font, 960)
             if size <= 32 or (len(lines) <= 2 and all(draw.textlength(x, font=font) <= 960 for x in lines)):
                 break
@@ -55,7 +64,8 @@ def overlay(rhyme, language, channel, brand):
     text(brand, 300, 84, "#ffd23f")
     text(rhyme[language]["title"], 485, 76, "#ffffff")
     text(CTA[language], 1380, 60, "#ffffff")
-    text(channel["handle"], 1480, 64, "#ff7396")
+    if channel["handle"] != "PENDING":
+        text(channel["handle"], 1480, 64, "#ff7396")
     return image
 
 
@@ -94,12 +104,12 @@ def main(argv=None):
     config = load_config()
     parser = argparse.ArgumentParser()
     parser.add_argument("language", choices=config["languages"])
-    parser.add_argument("--rhyme", help="rhyme id from rhymes.json (default: today's)")
+    parser.add_argument("--rhyme", help="rhyme id from the language's catalog (default: today's)")
     parser.add_argument("--video", type=Path, help="default: the file render3d.py writes")
     parser.add_argument("--seconds", type=int, default=SECONDS, choices=range(3, 91), metavar="3..90")
     args = parser.parse_args(argv)
 
-    rhyme = find(args.rhyme or daily_id())
+    rhyme = find(args.rhyme or daily_id(language=args.language), args.language)
     video = args.video or video_path(rhyme["id"], args.language)
     if not video.is_file():
         parser.error(f"no such video: {video}")

@@ -49,33 +49,56 @@ class Session:
         return response
 
 
-class CatalogTest(unittest.TestCase):
-    def test_a_week_of_rhymes(self):
-        rhymes = catalog.load_rhymes()
-        self.assertGreaterEqual(len(rhymes), 365)
-        self.assertEqual(len(rhymes), len({r["id"] for r in rhymes}))
-        for rhyme in rhymes:
-            for i, (notes, chords) in enumerate(zip(rhyme["melody"], rhyme["harmony"])):
-                with self.subTest(rhyme=rhyme["id"], line=i + 1):
-                    self.assertAlmostEqual(2 * len(chords.split()), sum(beats for _, beats in notes), places=2)
-                    self.assertEqual(len(notes), sum(chunk[1] for chunk in rhyme["english"]["lines"][i]))
-            for part in ("english", "hindi"):
-                self.assertEqual(len(rhyme["melody"]), len(rhyme[part]["lines"]))
-            self.assertEqual(len(rhyme["melody"]), len(rhyme["harmony"]))
+def every_rhyme():
+    return [(language, rhyme) for language in CONFIG for rhyme in catalog.load_rhymes(language)]
 
-    def test_daily_rotation(self):
+
+class CatalogTest(unittest.TestCase):
+    def test_each_catalog_is_native_and_well_formed(self):
+        for language, rhyme in every_rhyme():
+            with self.subTest(language=language, rhyme=rhyme["id"]):
+                self.assertEqual([language], [name for name in CONFIG if name in rhyme])
+                lines = rhyme[language]["lines"]
+                self.assertEqual(len(rhyme["melody"]), len(lines))
+                self.assertEqual(len(rhyme["melody"]), len(rhyme["harmony"]))
+                for line, notes, chords in zip(lines, rhyme["melody"], rhyme["harmony"]):
+                    self.assertAlmostEqual(2 * len(chords.split()), sum(beats for _, beats in notes), places=2)
+                    if CONFIG[language]["vocal_style"] == "sung":
+                        self.assertEqual(len(notes), sum(chunk[1] for chunk in line))
+        for language in CONFIG:
+            ids = [r["id"] for r in catalog.load_rhymes(language)]
+            self.assertEqual(len(ids), len(set(ids)))
+
+    def test_lyrics_use_the_language_script(self):
+        scripts = {"hindi": ("\u0900", "\u097f"), "gujarati": ("\u0a80", "\u0aff"), "marathi": ("\u0900", "\u097f")}
+        for language, (low, high) in scripts.items():
+            for rhyme in catalog.load_rhymes(language):
+                text = seo.lyrics(rhyme, language)
+                # the danda is shared by the Indic scripts
+                self.assertTrue(all(low <= c <= high or c == "\u0964" for c in text if c.isalpha() or ord(c) > 127),
+                                (language, rhyme["id"]))
+
+    def test_iconic_rhymes_come_first(self):
+        for language, ids in (("english", ["twinkle", "wheels-on-the-bus", "johny-johny-yes-papa"]),
+                              ("hindi", ["machli-jal-ki-rani", "lull-chanda-mama", "titli-udi"]),
+                              ("gujarati", ["chaki-ben", "ek-biladi-jadi", "nat-aav-re-varsad"]),
+                              ("marathi", ["nat-ye-re-pausa", "chiu-tai", "ek-hota-kau"])):
+            start = date(2027, 1, 1)
+            self.assertEqual(ids, [catalog.daily_id(start + timedelta(days=i), language=language) for i in range(3)])
+
+    def test_daily_rotation_wraps(self):
         start = date(2027, 1, 1)
-        rhymes = catalog.load_rhymes()
-        ids = [catalog.daily_id(start + timedelta(days=i)) for i in range(7)]
-        self.assertEqual([r["id"] for r in rhymes[:7]], ids)
-        self.assertEqual(rhymes[0]["id"], catalog.daily_id(start + timedelta(days=len(rhymes))))
-        self.assertEqual(catalog.daily_id(start, buffer_days=2), rhymes[2]["id"])
+        for language in CONFIG:
+            rhymes = catalog.load_rhymes(language)
+            self.assertEqual(rhymes[0]["id"], catalog.daily_id(start + timedelta(days=len(rhymes)), language=language))
+            self.assertEqual(rhymes[2]["id"], catalog.daily_id(start, buffer_days=2, language=language))
 
 
 class MetadataTest(unittest.TestCase):
     def test_every_video_is_public_and_made_for_kids(self):
-        for rhyme in catalog.load_rhymes():
-            for language, code in (("english", "en"), ("hindi", "hi")):
+        codes = {"english": "en", "hindi": "hi", "gujarati": "gu", "marathi": "mr"}
+        for language, rhyme in every_rhyme():
+                code = codes[language]
                 body = upload.metadata(rhyme, language, CONFIG[language]["youtube"])
                 self.assertIs(True, body["status"]["selfDeclaredMadeForKids"])
                 self.assertEqual("public", body["status"]["privacyStatus"])
@@ -91,7 +114,7 @@ class MetadataTest(unittest.TestCase):
     def test_dry_run_needs_no_tokens_or_video(self):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            upload.main(["hindi", "--rhyme", "mary-lamb", "--dry-run"])
+            upload.main(["hindi", "--rhyme", "machli-jal-ki-rani", "--dry-run"])
         self.assertIn('"selfDeclaredMadeForKids": true', out.getvalue())
 
     def test_missing_video_is_an_error(self):
@@ -134,9 +157,10 @@ class UploadTest(unittest.TestCase):
 class ReelTest(unittest.TestCase):
     def test_overlay_is_vertical_and_leaves_the_video_band_clear(self):
         rhymes = catalog.load_rhymes()
-        longest = max(rhymes, key=lambda r: len(r["hindi"]["title"]))
-        for rhyme in (rhymes[0], longest):
-            for language, cfg in CONFIG.items():
+        for language, cfg in CONFIG.items():
+            rhymes = catalog.load_rhymes(language)
+            longest = max(rhymes, key=lambda r: len(r[language]["title"]))
+            for rhyme in (rhymes[0], longest):
                 layer = reel.overlay(rhyme, language, cfg["youtube"], cfg["brand"])
                 self.assertEqual((1080, 1920), layer.size)
                 self.assertIsNone(layer.crop((0, 656, 1080, 1264)).getbbox())
@@ -254,12 +278,13 @@ class MetaTest(unittest.TestCase):
 
 class SeoTest(unittest.TestCase):
     def test_every_rhyme_fits_youtube_limits(self):
-        for rhyme in catalog.load_rhymes():
-            for language, cfg in CONFIG.items():
+        for language, rhyme in every_rhyme():
+                cfg = CONFIG[language]
                 snippet = upload.metadata(rhyme, language, cfg["youtube"])["snippet"]  # validates lengths
                 self.assertIn(cfg["brand"], snippet["title"])
                 self.assertIn(seo.lyrics(rhyme, language), snippet["description"])
-                self.assertIn("sub_confirmation=1", snippet["description"])
+                self.assertEqual(seo.ready(cfg["youtube"]), "sub_confirmation=1" in snippet["description"])
+                self.assertNotIn("PENDING", snippet["description"] + seo.reel_caption(rhyme, language))
                 self.assertEqual(len(snippet["tags"]), len({t.casefold() for t in snippet["tags"]}))
                 hashtags = [w for w in seo.reel_caption(rhyme, language).split() if w.startswith("#")]
                 self.assertTrue(8 <= len(hashtags) <= 10, hashtags)
@@ -277,7 +302,8 @@ class ThumbnailTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp) / "t.jpg"
             for brand, title in (("MeloPop Kids", "Little River Flows On (Dance Edition)"),
-                                 ("MeloPop Hindi", "कल कल बहती नदी")):
+                                 ("MeloPop Hindi", "कल कल बहती नदी"),
+                                 ("MeloPop Gujarati", "મેં એક બિલાડી પાળી છે")):
                 thumbnail.save(thumbnail.compose(frame, title, brand), target)
                 with thumbnail.Image.open(target) as image:
                     self.assertEqual(("JPEG", (1280, 720)), (image.format, image.size))
@@ -347,13 +373,13 @@ class PlaylistTest(unittest.TestCase):
                          upload.pick_playlist(CONFIG["english"], catalog.find("twinkle"), is_short=True))
 
     def test_eight_distinct_playlists(self):
-        ids = [i for cfg in CONFIG.values() for i in cfg["playlists"].values()]
-        self.assertEqual(8, len(set(ids)))
+        ids = [i for cfg in CONFIG.values() for i in cfg["playlists"].values() if i != "PENDING"]
+        self.assertEqual(len(ids), len(set(ids)))
 
     def test_dry_run_names_the_playlist(self):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            upload.main(["hindi", "--rhyme", "phonics-a", "--dry-run"])
+            upload.main(["hindi", "--rhyme", "count-ginti", "--dry-run"])
         self.assertIn(f"playlist: {CONFIG['hindi']['playlists']['learning']}", out.getvalue())
 
     def add(self, status):
@@ -379,6 +405,39 @@ class PlaylistTest(unittest.TestCase):
     def test_refusal_is_only_a_warning(self):
         _, out = self.add(403)
         self.assertIn("::warning::not added to playlist PL1", out)
+
+
+class EdgeTtsTest(unittest.TestCase):
+    CHUNKS = [("ચકીબેન", 1), ("મારી", 1)]
+
+    def line(self, words):
+        with mock.patch.object(audio, "edge_speak", return_value=(audio.np.zeros(audio.SR * 2), words)):
+            return audio.speak_line(None, self.CHUNKS, CONFIG["gujarati"])[1]
+
+    def test_word_boundaries_time_the_chunks(self):
+        self.assertEqual([2400, 24000, 37200], self.line([(0.1, 0.6), (1.0, 1.5)]))
+
+    def test_falls_back_to_word_lengths(self):
+        edges = self.line([(0.0, 1.0)])
+        self.assertEqual([0, 14400, 24000], edges)
+
+    def test_retries_then_gives_up(self):
+        with mock.patch.object(audio.edge_tts, "Communicate", side_effect=OSError("offline")) as service, \
+                mock.patch.object(audio.time, "sleep"), self.assertRaises(OSError):
+            audio.edge_speak("x", CONFIG["marathi"], 1)
+        self.assertEqual(3, service.call_count)
+
+
+class PendingChannelTest(unittest.TestCase):
+    def test_nothing_is_sent_for_a_channel_without_id(self):
+        for language, cfg in CONFIG.items():
+            if seo.ready(cfg["youtube"]):
+                continue
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                upload.main([language])
+                upload_meta.main([language], env={"META_PAGE_ACCESS_TOKEN": "x"}, session=None)
+            self.assertEqual(2, out.getvalue().count("not set up"))
 
 
 if __name__ == "__main__":

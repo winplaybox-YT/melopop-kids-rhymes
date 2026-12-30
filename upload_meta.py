@@ -88,13 +88,13 @@ def main(argv=None, env=os.environ, session=requests):
     config = load_config()
     parser = argparse.ArgumentParser()
     parser.add_argument("language", choices=config["languages"])
-    parser.add_argument("--rhyme", help="rhyme id from rhymes.json (default: the buffer day's)")
+    parser.add_argument("--rhyme", help="rhyme id from the language's catalog (default: the buffer day's)")
     parser.add_argument("--video", type=Path, help="default: the file reel.py writes")
     parser.add_argument("--buffer-days", type=int, default=0, help="schedule the Facebook reel N days ahead")
     parser.add_argument("--dry-run", action="store_true", help="print what would be posted, send nothing")
     args = parser.parse_args(argv)
 
-    rhyme = find(args.rhyme or daily_id(buffer_days=args.buffer_days))
+    rhyme = find(args.rhyme or daily_id(buffer_days=args.buffer_days, language=args.language), args.language)
     video = args.video or reel_path(rhyme["id"], args.language)
     text = seo.reel_caption(rhyme, args.language)
     page_id = env.get("META_FB_PAGE_ID") or FB_PAGE_ID
@@ -105,6 +105,9 @@ def main(argv=None, env=os.environ, session=requests):
         print(f"DRY RUN -> Facebook Page {page_id} ({publish_at or 'now'}), Instagram {user_id} (now)")
         print(f"reel: {video} ({'found' if video.is_file() else 'not rendered'})")
         print(text)
+        return
+    if not seo.ready(config["languages"][args.language]["youtube"]):
+        print(f"::notice::the {args.language} channel is not set up in config.json: nothing posted")
         return
     token = env.get("META_PAGE_ACCESS_TOKEN")
     if not token:

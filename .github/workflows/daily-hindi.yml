@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       rhyme:
-        description: Rhyme id from rhymes.json (empty = 2-day buffer pick)
+        description: Rhyme id from catalogs/hindi.json (empty = 2-day buffer pick)
         type: string
       dry_run:
         description: Render only, do not upload
@@ -44,7 +44,7 @@ jobs:
       - name: Pick the rhyme (2-day buffer ahead)
         env:
           RHYME_INPUT: ${{ inputs.rhyme }}
-        run: echo "RHYME=${RHYME_INPUT:-$(python catalog.py --buffer-days 2)}" >> "$GITHUB_ENV"
+        run: echo "RHYME=${RHYME_INPUT:-$(python catalog.py hindi --buffer-days 2)}" >> "$GITHUB_ENV"
       - name: Render (4K UHD)
         run: python render3d.py hindi --rhyme "$RHYME" --4k
       - name: Make the thumbnail

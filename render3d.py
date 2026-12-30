@@ -1,6 +1,6 @@
-"""Render a rhyme from rhymes.json: audio from audio.py, visuals from web3d/ (three.js).
+"""Render a rhyme from catalogs/: audio from audio.py, visuals from web3d/ (three.js).
 
-python3 render3d.py [english hindi] [--rhyme ID | --daily] [--stills 2,6,11] [--workers 4]
+python3 render3d.py [english hindi gujarati marathi] [--rhyme ID | --daily] [--stills 2,6,11] [--workers 4]
 python3 render3d.py --list
 """
 
@@ -113,9 +113,9 @@ def render(url, language, story, workers, width=1280, height=720, gpu=False, ups
 def main():
     config = load_config()
     parser = argparse.ArgumentParser()
-    parser.add_argument("languages", nargs="*", help="english and/or hindi (default: both)")
+    parser.add_argument("languages", nargs="*", help="languages from config.json (default: all)")
     group = parser.add_mutually_exclusive_group()
-    group.add_argument("--rhyme", help="rhyme id from rhymes.json")
+    group.add_argument("--rhyme", help="rhyme id from the language's catalog")
     group.add_argument("--daily", action="store_true", help="today's rhyme (the default)")
     group.add_argument("--list", action="store_true", help="list the rhymes and exit")
     parser.add_argument("--stills", help="comma separated seconds; writes work3d/stills-<rhyme>-<language>.jpg only")
@@ -130,17 +130,19 @@ def main():
     args = parser.parse_args()
     if args.uhd4k or args.uhd8k:
         args.width, args.height = 3840, 2160
-    if args.list:
-        today = daily_id()
-        for day, rhyme in enumerate(load_rhymes(), 1):
-            mark = "  <- today" if rhyme["id"] == today else ""
-            print(f"{day}. {rhyme['id']:<15} {rhyme['english']['title']} / {rhyme['hindi']['title']}{mark}")
-        return
     languages = args.languages or list(config["languages"])
     unknown = set(languages) - set(config["languages"])
     if unknown:
         parser.error(f"unknown language: {', '.join(unknown)}")
-    rhyme = find(args.rhyme or daily_id())
+    if args.list:
+        for language in languages:
+            today = daily_id(language=language)
+            print(f"== {language}")
+            for day, rhyme in enumerate(load_rhymes(language), 1):
+                mark = "  <- today" if rhyme["id"] == today else ""
+                print(f"{day}. {rhyme['id']:<15} {rhyme[language]['title']}{mark}")
+        return
+    rhymes = {name: find(args.rhyme or daily_id(language=name), name) for name in languages}
     WORK.mkdir(exist_ok=True)
     OUT.mkdir(exist_ok=True)
 
@@ -149,8 +151,10 @@ def main():
     page_name = "storybook.html" if args.engine == "storybook" else "index.html"
     url = f"http://127.0.0.1:{server.server_port}/web3d/{page_name}?w={args.width}&h={args.height}"
 
-    tts = Kokoro(str(MODELS / "kokoro-v1.0.onnx"), str(MODELS / "voices-v1.0.bin"))
-    for language in languages:
+    tts = None
+    if any(config["languages"][name].get("engine") != "edge" for name in languages):
+        tts = Kokoro(str(MODELS / "kokoro-v1.0.onnx"), str(MODELS / "voices-v1.0.bin"))
+    for language, rhyme in rhymes.items():
         story = prepare(tts, rhyme, language, config["languages"][language])
         if args.stills:
             times = [float(x) for x in args.stills.split(",")]
