@@ -1,0 +1,95 @@
+[animals] Música dos animais
+A vaca | A vaca faz mu, mu, mu.
+A ovelha | A ovelha faz mé, mé, mé.
+O gato | O gato faz miau, miau.
+O cachorro | O cachorro faz au, au.
+O pato | O pato nada, quá, quá.
+O sapo | O sapo pula, croc, croc.
+O leão | O leão ruge, grr, grr.
+O cavalo | O cavalo corre, pocotó.
+
+[colors] Música das cores
+Vermelho | Vermelho é o tomate.
+Amarelo | Amarelo brilha o sol.
+Verde | Verde é o papagaio.
+Azul | Azul é o céu.
+Laranja | Laranja é a cenoura.
+Branco | Branco é o leite.
+Rosa | Rosa é a flor.
+Preto | Preto é o gatinho.
+
+[numbers] Música para contar
+Um | Um sol lá no céu.
+Dois | Dois olhinhos para ver.
+Três | Três rodas tem o triciclo.
+Quatro | Quatro pés tem a mesa.
+Cinco | Cinco dedos para acenar.
+Seis | Seis formigas vão em fila.
+Sete | Sete cores no arco-íris.
+Oito | Oito pernas tem a aranha.
+
+[fruits] Música das frutas
+A manga | A manga, doce e amarela.
+A banana | A banana é só descascar.
+A maçã | A maçã faz croc, croc.
+A uva | A uva, miudinha e boa.
+A laranja | A laranja dá um suco.
+A melancia | A melancia, fresca e vermelha.
+A goiaba | A goiaba, cheirosa demais.
+O mamão | O mamão, macio e gostoso.
+
+[vehicles] Música dos transportes
+O ônibus | O ônibus faz bi, bi.
+O trem | O trem faz piuí, piuí.
+O carro | O carro faz vrum, vrum.
+O barco | O barco vai, chuá, chuá.
+O avião | O avião voa, zum, zum.
+A bicicleta | A bicicleta faz trim, trim.
+O trator | O trator ara o chão.
+O caminhão | O caminhão leva areia.
+
+[nature] Música da natureza
+O sol | O sol acorda e esquenta.
+A chuva | A chuva cai, ploc, ploc.
+A nuvem | A nuvem parece algodão.
+O vento | O vento sopra, vu, vu.
+A flor | A flor cheira muito bem.
+A árvore | A árvore dá sombra boa.
+O rio | O rio corre cantando.
+A borboleta | A borboleta dança colorida.
+
+[habits] Música dos bons hábitos
+Os dentes | Os dentes eu vou escovar.
+As mãos | As mãos eu lavo com sabão.
+O banho | O banho deixa cheiroso.
+Obrigado | Obrigado eu digo sorrindo.
+Dividir | Dividir brinquedos é legal.
+A água | A água eu bebo toda hora.
+Guardar | Guardar tudo eu sei fazer.
+Por favor | Por favor, vou sempre dizer.
+
+[bedtime] Canção de ninar
+A lua | A lua sorri devagar.
+As estrelas | As estrelas fazem plim, plim.
+O cobertor | O cobertor me abraça bem.
+O travesseiro | O travesseiro diz: nanar.
+A mamãe | A mamãe canta baixinho.
+O ursinho | O ursinho fecha os olhos.
+O sonho | O sonho vem voando.
+A coruja | A coruja faz uh, uh.
+
+[openers]
+Vamos todos cantar.
+Bata palmas, um, dois, três.
+O Melo trouxe uma canção.
+Escutem que divertido.
+Mexa os pés no compasso.
+Venha cá, meu amiguinho.
+
+[closers]
+Agora vamos aplaudir.
+Outra vez vamos cantar.
+Pula, pula, que alegria.
+Que beleza, viva, viva.
+Dê tchauzinho com a mão.
+La, la, la, nossa canção.

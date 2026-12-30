@@ -1,0 +1,95 @@
+[animals] Canción de los animales
+La vaca | La vaca dice mu, mu, mu.
+La oveja | La oveja dice be, be, be.
+El gato | El gato dice miau, miau.
+El perro | El perro dice guau, guau.
+El pato | El pato nada, cuac, cuac.
+La rana | La rana salta, croac, croac.
+El león | El león ruge, grr, grr.
+El caballo | El caballo corre, clop, clop.
+
+[colors] Canción de los colores
+Rojo | Rojo, rojo, el tomate.
+Amarillo | Amarillo brilla el sol.
+Verde | Verde es el lorito.
+Azul | Azul es el cielo.
+Naranja | Naranja, zanahoria, ñam.
+Blanco | Blanca es la leche.
+Rosa | Rosa es la flor.
+Negro | Negro es el gatito.
+
+[numbers] Canción para contar
+Uno | Uno, un sol en el cielo.
+Dos | Dos ojitos para mirar.
+Tres | Tres ruedas tiene el triciclo.
+Cuatro | Cuatro patas tiene la mesa.
+Cinco | Cinco dedos para saludar.
+Seis | Seis hormigas van en fila.
+Siete | Siete colores del arcoíris.
+Ocho | Ocho patas tiene la araña.
+
+[fruits] Canción de las frutas
+El mango | El mango, dulce y jugoso.
+El plátano | El plátano se pela así.
+La manzana | La manzana hace cras, cras.
+Las uvas | Las uvas, chiquitas y ricas.
+La naranja | La naranja da su jugo.
+La sandía | La sandía, fresca y roja.
+La pera | La pera, suave y verde.
+La papaya | La papaya, qué rica está.
+
+[vehicles] Canción de los vehículos
+El autobús | El autobús toca pi, pi.
+El tren | El tren hace chu, chu, chu.
+El carro | El carro hace brum, brum.
+El barco | El barco va, chas, chas.
+El avión | El avión vuela, zum, zum.
+La bici | La bici suena, ring, ring.
+El tractor | El tractor ara, tra, tra.
+El camión | El camión lleva arena.
+
+[nature] Canción de la naturaleza
+El sol | El sol despierta y calienta.
+La lluvia | La lluvia cae, plip, plop.
+La nube | La nube parece algodón.
+El viento | El viento sopla, fiu, fiu.
+La flor | La flor huele muy bien.
+El árbol | El árbol nos da sombra.
+El río | El río canta al pasar.
+La mariposa | La mariposa baila en color.
+
+[habits] Canción de buenos hábitos
+Los dientes | Los dientes limpios, chas, chas.
+Las manos | Las manos lavo con jabón.
+El baño | El baño me deja fresquito.
+Gracias | Gracias digo con una sonrisa.
+Compartir | Compartir juguetes es genial.
+El agua | El agua bebo cada rato.
+Ordenar | Ordenar mi cuarto sé hacer.
+Por favor | Por favor, decimos al pedir.
+
+[bedtime] Canción de cuna
+La luna | La luna sonríe despacito.
+Las estrellas | Las estrellas hacen tilín.
+La manta | La manta me abraza suave.
+La almohada | La almohada dice: a dormir.
+Mamá | Mamá canta una nana.
+El osito | El osito cierra los ojos.
+El sueño | El sueño llega volando.
+El búho | El búho dice uh, uh.
+
+[openers]
+Vamos todos a cantar.
+Da palmas, uno, dos, tres.
+Melo trae una canción.
+Escuchad qué divertido.
+Mueve los pies al compás.
+Ven aquí, pequeño amigo.
+
+[closers]
+Ahora todos a aplaudir.
+Otra vez vamos a cantar.
+Salta, salta, qué alegría.
+Qué bonito, olé, olé.
+Di adiós con la manita.
+La, la, la, nuestra canción.

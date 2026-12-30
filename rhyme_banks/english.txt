@@ -1,0 +1,95 @@
+[animals] Animal Song
+Cow | The cow says moo, moo, moo to you
+Sheep | The sheep says baa, so soft and new:1
+Cat | The cat says me:1ow by the door
+Dog | The dog says woof and woof once more
+Duck | The duck says quack, quack in the pond
+Frog | The frog goes hop and far be:2yond
+Lion | The li:2on roars a might:2y roar
+Horse | The horse goes clip, clop on the floor
+
+[colors] Colour Song
+Red | Red is the rose, so bright and red
+Yellow | Yel:2low the sun a:2bove your head
+Green | Green is the grass where we can play
+Blue | Blue is the sky this hap:2py day
+Orange | Or:2ange the car:2rot, crunch, crunch, crunch
+White | White is the milk we drink at lunch
+Pink | Pink is the pig:2let, round and small
+Purple | Pur:2ple the grapes, we love them all
+
+[numbers] Counting Song
+One | One yel:2low sun is shin:2ing high
+Two | Two lit:2tle birds go fly:2ing by
+Three | Three jol:2ly fish are swim:2ming round
+Four | Four spot:2ted shells are on the ground
+Five | Five fing:2ers wig:2gle, wave hel:2lo
+Six | Six bus:2y ants march in a row
+Seven | Sev:2en bright stars that wink at me
+Eight | Eight juic:2y plums are on the tree
+
+[fruits] Fruit Song
+Mango | Man:2go, man:2go, gold:2en sweet
+Banana | Ba:1na:1na:1, peel and eat
+Apple | Ap:2ple, ap:2ple, crunch a bite
+Grapes | Grapes in bunch:2es, small and bright
+Orange | Or:2ange juic:2y, squeeze it so
+Melon | Mel:2on cool from down be:2low
+Guava | Gua:2va green with ti:2ny seeds
+Papaya | Pa:1pa:1ya:1 is what Mel:2o needs
+
+[vehicles] Vehicle Song
+Bus | The bus goes beep, we take a ride
+Train | The train goes chug, with cars be:2side
+Car | The car goes vroom a:2long the street
+Boat | The boat goes splash, the waves we greet
+Plane | The plane goes zoom up in the sky
+Cycle | The cy:2cle rings as we ride by
+Tractor | The trac:2tor plows the mud:2dy land
+Truck | The truck brings bricks and bags of sand
+
+[nature] Nature Song
+Sun | The sun wakes up and warms the day
+Rain | The rain goes pit, pat, come and play
+Cloud | The cloud floats like a fluf:2fy sheep
+Wind | The wind goes whoosh a:2cross the deep
+Flower | The flow:2er o:2pens, smell it, do
+Tree | The tree gives shade to me and you
+River | The riv:2er flows and sings a song
+Butterfly | The but:1ter:1fly:1 flits all day long
+
+[habits] Good Habits Song
+Brush | I brush my teeth till they are white
+Wash | I wash my hands and rub them right
+Bath | I take a bath with soap and foam
+Thanks | I say thank you at school and home
+Share | I share my toys with ev:2ery friend
+Water | I drink my wa:2ter to the end
+Tidy | I ti:2dy up when play is done
+Please | I say please to ev:2ery:1one
+
+[bedtime] Bedtime Song
+Moon | The moon is peep:2ing, soft and slow
+Star | The star is wear:2ing sil:2ver glow
+Blanket | The blan:2ket hugs me warm and tight
+Pillow | The pil:2low whis:2pers, sleep, good night
+Mummy | Mum:2my hums a gen:2tle tune
+Teddy | Ted:2dy yawns be:2neath the moon
+Dream | A dream comes sail:2ing on a kite
+Owl | The owl says hoo, the stars are bright
+
+[openers]
+Come and sing a:2long with me
+Clap your hands, one, two, and three
+Mel:2o has a song for you
+Lis:2ten, friends, to some:2thing new:1
+Tap your feet and sway a:2round
+Hap:2py chil:2dren, hear the sound
+
+[closers]
+Now we clap and take a bow
+Sing it once a:2gain right now
+Jump with joy and shout hoo:2ray
+That was fun, we loved to play
+Wave your hand, see you a:2gain
+La, la, la, the sweet re:2frain

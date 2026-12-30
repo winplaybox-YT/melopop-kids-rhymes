@@ -400,10 +400,22 @@ const PROPS = {
   'old-macdonald': farm,
 };
 
+// generated rhymes (rhyme_generator.py) without a model of their own show their picture on the block
+const PICTURES = {
+  cat: '🐱', dog: '🐶', duck: '🦆', frog: '🐸', lion: '🦁', horse: '🐴',
+  train: '🚂', car: '🚗', boat: '⛵', plane: '✈️', cycle: '🚲', tractor: '🚜', truck: '🚚',
+  sun: '☀️', rain: '🌧️', cloud: '☁️', wind: '🍃', flower: '🌸', tree: '🌳', river: '🌊', butterfly: '🦋',
+  grapes: '🍇', melon: '🍈', papaya: '🥭', guava: '🍐',
+  brush: '🪥', wash: '🧼', bath: '🛁', thanks: '🙏', share: '🤝', water: '💧', tidy: '🧺', please: '😊',
+  moon: '🌙', blanket: '🛌', pillow: '🛌', mummy: '👩', teddy: '🧸', dream: '💭', owl: '🦉',
+};
+
 /** Smart resolver: uses iconic classic prop, or picks a matching animated 3D prop for ANY rhyme ID! */
 export const makeProp = (id, title = '') => {
   const baseId = id.replace(/-y[2-5]$/, '');
   if (PROPS[baseId]) return PROPS[baseId]();
+  const picture = PICTURES[baseId.match(/-(\w+)-gen-\d+$/)?.[1]];
+  if (picture) return letterOrNumberBlock(picture, '#7c5cff');
   if (baseId.startsWith('twinkle')) return { root: group(), focus: [0, 2.5, 0], tick() {} };
   if (baseId.includes('wheels-on-the-bus') || baseId.includes('school-bus')) return vehicle('#ffd02f', '#ff7b29');
   if (baseId.includes('fire-truck')) return vehicle('#f03e4b', '#ffd23f');

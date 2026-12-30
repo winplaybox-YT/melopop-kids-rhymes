@@ -1,11 +1,14 @@
-"""The rhyme catalog of each language and its daily rotation.
+"""The rhyme catalog of each language and its daily rotation: the hand-written rhymes, then generated ones.
 
 python3 catalog.py hindi    # prints today's rhyme id (UTC)
 """
 
 import json
+import re
 from datetime import date as dt_date, datetime, timedelta, timezone
 from pathlib import Path
+
+import rhyme_generator
 
 ROOT = Path(__file__).parent
 START_DATE = dt_date(2027, 1, 1)
@@ -20,20 +23,27 @@ def load_rhymes(language="english"):
 
 
 def daily_id(date=None, buffer_days=0, language="english"):
-    """Map calendar date (+ optional buffer_days) onto the language's catalog, wrapping at its end."""
+    """The rhyme of a calendar date (+ optional buffer_days): each catalog entry once from START_DATE,
+    then a generated rhyme for every later day."""
     base = date or datetime.now(timezone.utc).date()
     target = base + timedelta(days=buffer_days)
     rhymes = load_rhymes(language)
     idx = (target - START_DATE).days
     if idx < 0:
-        idx = (target.toordinal() - 1) % len(rhymes)
-    else:
-        idx = idx % len(rhymes)
-    return rhymes[idx]["id"]
+        return rhymes[(target.toordinal() - 1) % len(rhymes)]["id"]
+    if idx < len(rhymes):
+        return rhymes[idx]["id"]
+    return generated(idx, language)["id"]
+
+
+def generated(day, language):
+    sung = load_config()["languages"][language]["vocal_style"] == "sung"
+    return rhyme_generator.generate(language, day, sung)
 
 
 def find(rhyme_id, language="english"):
-    for rhyme in load_rhymes(language):
+    made = re.search(r"-gen-(\d+)$", rhyme_id)
+    for rhyme in [generated(int(made[1]), language)] if made else load_rhymes(language):
         if rhyme["id"] == rhyme_id:
             return rhyme
     raise SystemExit(f"unknown rhyme '{rhyme_id}'; see render3d.py --list")

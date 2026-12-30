@@ -32,8 +32,13 @@ The default YouTube API quota (10,000 units a day) is unlikely to cover 12 daily
 captions and playlists. Check the quota in Google Cloud Console and request more before adding channels.
 
 - **Native catalogs:** `catalogs/<language>.json`, rhymes written in that language rather than translated, starting
-  `2027-01-01` and wrapping at the end. English has 1,826 entries over 365 lyric sets; the other languages have only
-  6 to 14 each, so they repeat every two weeks or less. Add more before relying on them.
+  `2027-01-01`, each used once. English has 1,826 entries over 365 lyric sets (through 2031); the other languages
+  have only 6 to 14 each.
+- **Generated rhymes:** after a language's catalog runs out, `rhyme_generator.py` builds each day's rhyme from the
+  line banks in `rhyme_banks/<language>.txt` (8 themes of 8 lines, 6 openers, 6 closers), with a new melody. It is
+  free, needs no key and gives the same result for the same date, with no repeated title or verse. The verses follow
+  one pattern and reuse the same lines, which YouTube may treat as repetitive content: have a native speaker review
+  the banks and keep adding lines and hand-written rhymes. `python3 rhyme_generator.py hindi 500` prints one.
 - **Lyrics and tunes:** a mix of traditional rhymes and new ones written for this repo, with no film songs. Traditional
   lines were typed from memory and every non-English text needs a native speaker's check, including that nothing
   is under copyright.
@@ -139,6 +144,7 @@ endpoints: they need network access, have no service guarantee and no explicit l
 - `catalogs/`: lyrics, melody (MIDI note and beats), chords, tempo, shots, titles, descriptions, tags.
 - `config.json`: brands, voices, vocal style and channel IDs.
 - `audio.py`, `render3d.py`, `web3d/`: audio and video.
+- `rhyme_banks/`, `rhyme_generator.py`: rhymes for the days after the catalog.
 - `catalog.py`, `upload.py`: daily rotation and YouTube upload.
 - `reel.py`, `upload_meta.py`: vertical highlight reel, Facebook and Instagram.
 

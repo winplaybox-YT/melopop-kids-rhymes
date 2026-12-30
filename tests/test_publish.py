@@ -13,6 +13,7 @@ import requests
 import audio
 import catalog
 import reel
+import rhyme_generator
 import seo
 import thumbnail
 import upload
@@ -88,11 +89,10 @@ class CatalogTest(unittest.TestCase):
             start = date(2027, 1, 1)
             self.assertEqual(ids, [catalog.daily_id(start + timedelta(days=i), language=language) for i in range(3)])
 
-    def test_daily_rotation_wraps(self):
+    def test_daily_rotation_honours_the_buffer(self):
         start = date(2027, 1, 1)
         for language in CONFIG:
             rhymes = catalog.load_rhymes(language)
-            self.assertEqual(rhymes[0]["id"], catalog.daily_id(start + timedelta(days=len(rhymes)), language=language))
             self.assertEqual(rhymes[2]["id"], catalog.daily_id(start, buffer_days=2, language=language))
 
 
@@ -490,6 +490,85 @@ class TwelveLanguagesTest(unittest.TestCase):
         self.assertEqual(2, Service.calls)
         self.assertAlmostEqual(0.5, len(x) / audio.SR, delta=0.05)
         self.assertEqual(2, len(edges))
+
+
+class GeneratorTest(unittest.TestCase):
+    FIRST = (date(2032, 1, 1) - catalog.START_DATE).days  # past every catalog
+    LAST = (date(2035, 12, 31) - catalog.START_DATE).days
+
+    def test_each_day_after_the_catalog_is_new(self):
+        for language, cfg in CONFIG.items():
+            with self.subTest(language):
+                sung = cfg["vocal_style"] == "sung"
+                rhymes = [rhyme_generator.generate(language, day, sung) for day in range(self.FIRST, self.LAST + 1)]
+                self.assertGreater(len(rhymes), 1400)
+                self.assertEqual(len(rhymes), len({r["id"] for r in rhymes}))
+                self.assertEqual(len(rhymes), len({r[language]["title"] for r in rhymes}))
+                self.assertEqual(len(rhymes), len({str(r[language]["lines"]) for r in rhymes}))
+
+    def test_generated_rhymes_are_well_formed(self):
+        for language, cfg in CONFIG.items():
+            sung = cfg["vocal_style"] == "sung"
+            face = reel.typeface(40, cfg.get("font"))
+            missing = bytes(face.getmask("\U0010ffff"))
+            for day in range(self.FIRST, self.FIRST + 400):
+                rhyme = rhyme_generator.generate(language, day, sung)
+                body = rhyme[language]
+                self.assertEqual(len(body["lines"]), len(rhyme["melody"]))
+                self.assertEqual(len(body["lines"]), len(rhyme["harmony"]))
+                for line, notes, chords in zip(body["lines"], rhyme["melody"], rhyme["harmony"]):
+                    self.assertEqual(8, sum(beats for _, beats in notes), rhyme["id"])
+                    self.assertEqual(4, len(chords.split()))
+                    if sung:
+                        self.assertEqual(len(notes), sum(count for _, count in line), rhyme["id"])
+                self.assertLessEqual(len(seo.title(rhyme, language, cfg["brand"])), 100)
+            for name in rhyme_generator.THEMES:
+                text = " ".join(line for _, line in rhyme_generator.bank(language)[name])
+                for letter in {c for c in text if c.isalpha()}:
+                    self.assertNotEqual(missing, bytes(face.getmask(letter)), (language, name, letter))
+
+    def test_banks_are_complete(self):
+        for language in CONFIG:
+            bank = rhyme_generator.bank(language)
+            self.assertEqual(set(rhyme_generator.THEMES), set(bank["labels"]))
+            for theme in rhyme_generator.THEMES:
+                self.assertEqual(8, len({name for name, _ in bank[theme]}), (language, theme))
+                self.assertEqual(8, len({line for _, line in bank[theme]}), (language, theme))
+            self.assertEqual(6, len(set(bank["openers"])))
+            self.assertEqual(6, len(set(bank["closers"])))
+
+    def test_catalog_serves_hand_written_rhymes_first(self):
+        for language in CONFIG:
+            with self.subTest(language):
+                static = catalog.load_rhymes(language)
+                on = lambda i: catalog.daily_id(catalog.START_DATE + timedelta(days=i), language=language)
+                self.assertEqual(static[-1]["id"], on(len(static) - 1))
+                made = on(len(static))
+                self.assertRegex(made, f"-gen-{len(static)}$")
+                self.assertEqual(made, catalog.find(made, language)["id"])
+                self.assertEqual(catalog.find(made, language), catalog.find(made, language))
+                with self.assertRaises(SystemExit):
+                    catalog.find(f"farm-nothing-gen-{len(static)}", language)
+
+    def test_each_theme_goes_to_its_playlist(self):
+        playlists = CONFIG["english"]["playlists"]
+        kinds = {"animals": "learning", "colors": "learning", "numbers": "learning", "fruits": "learning",
+                 "vehicles": "learning", "nature": "learning", "habits": "lullabies", "bedtime": "lullabies"}
+        for day in range(self.FIRST, self.FIRST + len(kinds)):
+            theme = list(rhyme_generator.THEMES)[day % len(kinds)]
+            rhyme = rhyme_generator.generate("english", day, sung=True)
+            self.assertEqual(playlists[kinds[theme]], upload.pick_playlist(CONFIG["english"], rhyme), theme)
+
+    def test_upload_dry_run_of_a_generated_rhyme(self):
+        for language in CONFIG:
+            with self.subTest(language):
+                made = catalog.daily_id(date(2040, 5, 17), language=language)
+                rhyme = catalog.find(made, language)
+                out = io.StringIO()
+                with mock.patch("sys.argv", ["upload.py", language, "--rhyme", made, "--dry-run"]), \
+                        contextlib.redirect_stdout(out):
+                    upload.main()
+                self.assertIn(rhyme[language]["title"], out.getvalue())
 
 
 class PendingChannelTest(unittest.TestCase):
